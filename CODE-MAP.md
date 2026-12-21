@@ -158,7 +158,7 @@ scripts/check.mjs → config.js + skeleton/index.js + skin/mesh.js + core/math.j
 | 相机 | `camera.*` | `heightFill`（0.87）、`widthFill`（0.95）、`centerY`（0.475）、`shortCutoff/shortHeightFill/shortCenterY`（矮窗口 0.72 / 0.45）、`camDist`（5.0）。模型尺寸与竖直中心由包围盒自动算出，不再写死 |
 | 光 | `light.dir` | 相机空间光照方向（左上偏前 `[-0.42, 0.58, 0.70]`） |
 | 点阵 | `dots.spacing`（0.0145）、`dots.skullSpacing`（0.0112）、`dots.toothSpacing`（0.006）、`dots.handSpacing`（0.0105）、`dots.radius`（0.0052）等 | 采样间距、基准点半径、大小 / 透明度随明暗区间、透明度分桶数、轮廓淡出区间、背面剔除阈值 |
-| 皮肤 | `skin.*` | 触发半径 `activationRadius`（0.058）、淡入 `fadeIn`（0.15s）、**淡出 `fadeOut`（1.0s，5.1）**、`maxFadeGroups`（24，拖尾上限）、弹出倍率 `popScale`、柔光 `glow`、颗粒 `grain`、内缘高光 `edgeAlpha`、每面色调扰动 `facetJitter`（0.09）；**色相 / 彩度分布（ToBeRevised 5）**：`hueSpatial`（0.56）、`hueNormal`（0.34）、`hueRandom`（0.62）、`chromaJitter`（0.22） |
+| 皮肤 | `skin.*` | 触发半径 `activationRadius`（0.058）、淡入 `fadeIn`（0.15s）、**淡出 `fadeOut`（1.0s，5.1）**、`maxFadeGroups`（32，拖尾上限；24 × 4/3）、弹出倍率 `popScale`、柔光 `glow`、颗粒 `grain`、内缘高光 `edgeAlpha`、每面色调扰动 `facetJitter`（0.09）；**色相 / 彩度分布（ToBeRevised 5）**：`hueSpatial`（0.56）、`hueNormal`（0.34）、`hueRandom`（0.62）、`chromaJitter`（0.22） |
 | 小动画（7） | `gesture.*` | `enabled`、`firstDelay`（4.5s）、`period`（10s）、`duration`（2.8s）、`sequence`（['wave','peace','rock']）、单臂招手 `raiseDeg`（124）/`waveDeg`（15）/`waveHz`（2.0）/`wristDeg`（8）/`headTiltDeg`（7）、`waveArm`、`minWaveSpreadDeg`（22°）；双手姿势 `doubleRaiseDeg`（138）/`doubleBobDeg`（3）/`doubleWristDeg`（4）/`doubleHeadTiltDeg`（4.5）/`fingerPoses.peace`（[-118,14,-14,154,158]）/`fingerPoses.rock`（[-116,8,152,154,-10]） |
 | 流动 | `flow.*` | `amp`（0.0068 模型单位，桌面 RMS≈1.9px / 峰值≈3.5px）、`speed`（0.9）、`wavelength`（1.12）、`shimmer`（0.14，alpha ±14% / 半径约 ±8%）、`primary/secondary/ripple`（0.72 / 0.32 / 0.16，三组行波权重）；`?static` / reduced-motion 下自动关闭 |
 | 动态 | `motion.*` | 待机 yaw / pitch、光标跟随、平滑、漂浮、呼吸 |
@@ -428,7 +428,7 @@ scripts/check.mjs → config.js + skeleton/index.js + skin/mesh.js + core/math.j
    门限外时仍允许 `pickFace()` 命中带纹身的面（纹身整片免门限）；普通面在门限外会被清掉。
 2. 目标组：`faceToTattoo[hoverFace] >= 0` → `{kind:'tattoo', id, faces: tattooFaces[id]}`；否则 `{kind:'face', id, faces:[id]}`。
    同一纹身内换三角面时 `kind/id` 不变 → 不会重新淡入。
-3. 切换时旧组（带 `faces`）推入 `fading`（最多 `maxFadeGroups=24` 组，超出丢最旧的）；旧组按 `dt / fadeOut`（1.0s）线性淡出到 `alpha≤0.006` 移除（ToBeRevised 5.1）。新组 `age=0`，0.15s 淡入 + `popScale→1` 弹出（按组重心整体缩放）；若目标组正在 `fading` 里，则从当前 `alpha` 接着亮起（`resumeAlpha`，不再弹）。
+3. 切换时旧组（带 `faces`）推入 `fading`（最多 `maxFadeGroups=32` 组，超出丢最旧的）；旧组按 `dt / fadeOut`（1.0s）线性淡出到 `alpha≤0.006` 移除（ToBeRevised 5.1）。新组 `age=0`，0.15s 淡入 + `popScale→1` 弹出（按组重心整体缩放）；若目标组正在 `fading` 里，则从当前 `alpha` 接着亮起（`resumeAlpha`，不再弹）。
 4. 淡出阶段 `drawGroup(..., withGlow=false)`：残影不画 `shadowBlur`，只有当前激活面 / 纹身组保留外发光。
 5. `active.kind==='tattoo'` 且 `activeAlpha>0.3` 时 `onSkinChange(true, tattooId)`，否则 `(true, null)` / `(false, null)`；`main.js` 据此切换光标、底部纹身标签与隐藏提示。
 
@@ -653,7 +653,7 @@ peace / rock：
 | 皮肤三角面大小 | `skin/mesh.js` 里 `addLoftPart` 的 `rows/cols`（躯干 16/16、头 11/12、颈 3/10）、`ARM_ROWS` 行数 / `cols=10`、`PALM_ROWS` / `FINGER_SKIN`/`cols` |
 | 身材宽窄（皮肤） | `TORSO_ROWS / HEAD_ROWS / ARM_ROWS / PALM_ROWS / FINGER_SKIN`（改完跑 `npm run check`） |
 | 皮肤触发范围 | `config.skin.activationRadius` |
-| 皮肤淡入 / 淡出 / 拖尾 | `config.skin.fadeIn`（0.15s）、`fadeOut`（1.0s）、`popScale`、`maxFadeGroups`（24）；`scene.updateSelection` |
+| 皮肤淡入 / 淡出 / 拖尾 | `config.skin.fadeIn`（0.15s）、`fadeOut`（1.0s）、`popScale`、`maxFadeGroups`（32）；`scene.updateSelection` |
 | 点阵流动幅度 / 流速 / 波长 | `config.flow.amp / speed / wavelength` |
 | 流光强弱 / 行波配比 | `config.flow.shimmer / primary / secondary / ripple` |
 | 不同部位的流动倍率 | `skeleton/index.js` 里 `flowGain` 规则 |
@@ -717,7 +717,7 @@ __CONFIG.dots.radius = 0.006             // 运行时调参
 
 ## 6. 给后续修改 / 第三步的接口
 
-- **ToBeRevised 第 5.1 条（1 秒淡出拖尾）已完成**：`config.skin.fadeOut = 1.0`、`maxFadeGroups = 24`；
+- **ToBeRevised 第 5.1 条（1 秒淡出拖尾）已完成**：`config.skin.fadeOut = 1.0`、`maxFadeGroups = 32`（由 24 提高 1/3）；
   `scene.updateSelection()` 负责线性淡出 / 上限 / `resumeAlpha` 续亮；`drawGroup(..., false)` 让淡出组跳过柔光。
   想更短 / 更长的拖尾只改 `fadeOut`（秒）与 `maxFadeGroups`。
 - **ToBeRevised 第 5 条（多色相分面皮肤）已完成**：见 `core/color.js`、`config.colors.skin`（OKLCH 色板）、

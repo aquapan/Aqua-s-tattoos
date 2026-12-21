@@ -1091,7 +1091,7 @@ export class TattooScene {
           alpha: this.activeAlpha,
         });
         // 快速扫过很多面时，最多保留 maxFadeGroups 组正在淡出的旧皮肤（丢掉最旧的）
-        const maxFade = cfg.skin.maxFadeGroups || 24;
+        const maxFade = cfg.skin.maxFadeGroups || 32;
         while (this.fading.length > maxFade) this.fading.shift();
       }
       this.active = nextGroup;
