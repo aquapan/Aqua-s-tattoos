@@ -149,9 +149,9 @@ export function buildTattooMap(mesh) {
 
 
 /**
- * 第二层级皮肤层（ToBeRevised 第三步 1 补充）：为每个纹身计算它对应的三角面集合
- * = 带该纹身的三角面 + 与之共边相连的邻近一圈三角面。
- * 返回 [{ core: [...], ring: [...], all: [...的核心+一圈] }, ...]，下标与 TATTOOS 一致。
+ * 第二层级皮肤层（ToBeRevised 第三步 1.2）：为每个纹身计算
+ * = 带该纹身的三角面 + 与之共边相连的邻近两圈三角面。
+ * 返回 [{ core, ring1, ring2, ring: ring1+ring2, all: core+ring }, ...]，下标与 TATTOOS 一致。
  */
 export function buildTattooNeighbors(mesh, tattooMap) {
   const faces = mesh.faces;
@@ -160,12 +160,11 @@ export function buildTattooNeighbors(mesh, tattooMap) {
   const edgeMap = new Map();
   for (let i = 0; i < F; i++) {
     const f = faces[i];
-    const ev = [
+    for (const [a, b] of [
       [f.a, f.b],
       [f.b, f.c],
       [f.c, f.a],
-    ];
-    for (const [a, b] of ev) {
+    ]) {
       const k = edgeKey(a, b);
       let arr = edgeMap.get(k);
       if (!arr) {
@@ -175,29 +174,41 @@ export function buildTattooNeighbors(mesh, tattooMap) {
       arr.push(i);
     }
   }
+  const edgeNeighbors = (id) => {
+    const f = faces[id];
+    const out = [];
+    for (const [a, b] of [
+      [f.a, f.b],
+      [f.b, f.c],
+      [f.c, f.a],
+    ]) {
+      const arr = edgeMap.get(edgeKey(a, b));
+      if (!arr) continue;
+      for (const nb of arr) if (nb !== id) out.push(nb);
+    }
+    return out;
+  };
   const sets = [];
   for (let ti = 0; ti < tattooMap.tattooFaces.length; ti++) {
     const core = tattooMap.tattooFaces[ti];
     const coreSet = new Set(core);
-    const ringSet = new Set();
+    const ring1Set = new Set();
     for (const id of core) {
-      const f = faces[id];
-      const ev = [
-        [f.a, f.b],
-        [f.b, f.c],
-        [f.c, f.a],
-      ];
-      for (const [a, b] of ev) {
-        const arr = edgeMap.get(edgeKey(a, b));
-        if (!arr) continue;
-        for (const nb of arr) {
-          if (nb !== id && !coreSet.has(nb)) ringSet.add(nb);
-        }
+      for (const nb of edgeNeighbors(id)) {
+        if (!coreSet.has(nb)) ring1Set.add(nb);
       }
     }
-    const ring = [...ringSet].sort((a, b) => a - b);
+    const ring2Set = new Set();
+    for (const id of ring1Set) {
+      for (const nb of edgeNeighbors(id)) {
+        if (!coreSet.has(nb) && !ring1Set.has(nb)) ring2Set.add(nb);
+      }
+    }
+    const ring1 = [...ring1Set].sort((a, b) => a - b);
+    const ring2 = [...ring2Set].sort((a, b) => a - b);
+    const ring = [...ring1, ...ring2];
     const all = [...core, ...ring];
-    sets.push({ core: [...core], ring, all });
+    sets.push({ core: [...core], ring1, ring2, ring, all });
   }
   return sets;
 }

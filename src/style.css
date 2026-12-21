@@ -65,6 +65,7 @@ body {
    ============================================================ */
 #brand {
   position: fixed;
+  text-shadow: 0 0 12px rgba(4, 4, 4, 0.95), 0 0 4px rgba(4, 4, 4, 0.9), 0 1px 2px rgba(4, 4, 4, 0.9);
   top: 26px;
   left: 28px;
   z-index: 5;
@@ -162,6 +163,7 @@ body {
    ============================================================ */
 #turnHint {
   position: fixed;
+  text-shadow: 0 0 10px rgba(4, 4, 4, 0.95), 0 0 3px rgba(4, 4, 4, 0.9);
   right: 26px;
   bottom: calc(26px + env(safe-area-inset-bottom, 0px));
   z-index: 5;
@@ -296,39 +298,58 @@ body.is-detail #tattooTag {
   pointer-events: none;
 }
 
-.detail__stage > * {
+.detail__stage > .workPanel {
   pointer-events: auto;
 }
 
-/* ---------- 左侧：浮起的纹身介绍卡 ---------- */
-.tattooCard {
+/* ---------- 左侧：浮起的双卡（上：纹身介绍 / 下：作品影像回忆相册） ---------- */
+.detail__left {
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
-  width: 32vw;
-  min-width: 340px;
-  max-width: 660px;
-  height: 100%;
-  transform: translateX(-44px);
-  opacity: 0;
-  transition: opacity 0.42s ease, transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 31vw;
+  min-width: 330px;
+  max-width: 640px;
   display: flex;
   flex-direction: column;
-  padding: clamp(30px, 4.4vh, 54px) clamp(24px, 2.8vw, 48px);
-  border-radius: 0;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(18px, 3.2vh, 32px) clamp(22px, 2.4vw, 38px) clamp(18px, 3.2vh, 32px) clamp(18px, 2vw, 30px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-40px);
+  transition: opacity 0.42s ease, transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.detail.is-open .detail__left {
+  opacity: 1;
+  transform: none;
+}
+
+.tattooCard,
+.mediaCard {
+  position: relative;
+  width: 100%;
+  pointer-events: auto;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 22px 0 60px rgba(0, 0, 0, 0.32);
+  border-radius: 4px;
+  box-shadow: 18px 22px 54px rgba(0, 0, 0, 0.36);
+}
+
+/* 上卡：纹身介绍（不再占满左栏） */
+.tattooCard {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(53vh, 460px);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 2.2vh, 24px) clamp(18px, 2vw, 26px);
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
   scrollbar-color: rgba(18, 18, 18, 0.25) transparent;
-}
-
-.detail.is-open .tattooCard {
-  opacity: 1;
-  transform: none;
 }
 
 .tattooCard__head {
@@ -354,14 +375,14 @@ body.is-detail #tattooTag {
 }
 
 .tattooCard__art {
-  flex: 1 1 auto;
-  min-height: 0;
-  margin: 22px 0 24px;
-  padding: 10px;
+  flex: none;
+  height: clamp(118px, 17vh, 188px);
+  margin: 14px 0 16px;
+  padding: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid rgba(18, 18, 18, 0.09);
   background: rgba(0, 0, 0, 0.045);
   overflow: hidden;
@@ -374,8 +395,8 @@ body.is-detail #tattooTag {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  border-radius: 8px;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22);
+  border-radius: 7px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
 }
 
 .tattooCard__body {
@@ -383,29 +404,29 @@ body.is-detail #tattooTag {
 }
 
 .tattooCard__title {
-  margin: 0 0 6px;
-  font-size: clamp(26px, 2.5vw, 36px);
+  margin: 0 0 5px;
+  font-size: clamp(22px, 1.9vw, 28px);
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.15em;
   line-height: 1.2;
   color: #101010;
 }
 
 .tattooCard__line {
-  margin: 0 0 14px;
-  font-size: 13px;
-  line-height: 1.75;
-  letter-spacing: 0.08em;
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0.07em;
   color: rgba(18, 18, 18, 0.68);
 }
 
 .tattooCard__meta {
   margin: 0;
-  padding-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid rgba(18, 18, 18, 0.16);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .tattooCard__meta > div {
@@ -423,10 +444,282 @@ body.is-detail #tattooTag {
 
 .tattooCard__meta dd {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.65;
-  letter-spacing: 0.04em;
+  font-size: 11.5px;
+  line-height: 1.62;
+  letter-spacing: 0.035em;
   color: rgba(18, 18, 18, 0.82);
+}
+
+/* 下卡：作品照片 / 视频回忆相册 */
+.mediaCard {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.mediaCard__viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #0b0b0c;
+  border-radius: 2px;
+  overflow: hidden;
+  touch-action: pan-y;
+  outline: none;
+  cursor: ew-resize;
+}
+
+.mediaCard__viewport:focus-visible {
+  box-shadow: 0 0 0 2px rgba(18, 18, 18, 0.65);
+}
+
+.mediaCard__slides {
+  position: absolute;
+  inset: 0;
+}
+
+.mediaSlide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b0b0c;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(103%, 0, 0);
+  transition: transform 0.58s cubic-bezier(0.22, 0.78, 0.22, 1), opacity 0.34s ease;
+  will-change: transform, opacity;
+}
+
+.mediaSlide img,
+.mediaSlide video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #0b0b0c;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mediaSlide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+  z-index: 2;
+}
+
+.mediaSlide.is-leaving-left {
+  opacity: 0;
+  visibility: visible;
+  transform: translate3d(-103%, 0, 0);
+  z-index: 1;
+  transition: transform 0.58s cubic-bezier(0.22, 0.78, 0.22, 1), opacity 0.3s ease 0.16s;
+}
+
+.mediaSlide.is-leaving-right {
+  opacity: 0;
+  visibility: visible;
+  transform: translate3d(103%, 0, 0);
+  z-index: 1;
+  transition: transform 0.58s cubic-bezier(0.22, 0.78, 0.22, 1), opacity 0.3s ease 0.16s;
+}
+
+.mediaCard__empty {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(18, 18, 18, 0.055);
+  border: 1px solid rgba(18, 18, 18, 0.12);
+  text-align: center;
+  padding: 18px;
+}
+
+.mediaCard__empty span {
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: rgba(18, 18, 18, 0.58);
+}
+
+.mediaCard__empty small {
+  font-size: 8px;
+  letter-spacing: 0.24em;
+  color: rgba(18, 18, 18, 0.4);
+}
+
+.mediaCard.is-empty {
+  cursor: default;
+}
+
+.mediaCard.is-empty .mediaCard__viewport {
+  cursor: default;
+  background: transparent;
+}
+
+.mediaCard.is-empty .mediaCard__slides,
+.mediaCard.is-empty .mediaCard__arrow,
+.mediaCard.is-empty .mediaCard__sound,
+.mediaCard.is-empty .mediaCard__dots,
+.mediaCard.is-empty .mediaCard__hint {
+  display: none;
+}
+
+.mediaCard.is-empty .mediaCard__empty {
+  display: flex;
+}
+
+.mediaCard__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(213, 212, 208, 0.28);
+  background: rgba(8, 8, 8, 0.5);
+  color: #f0ece3;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.22s ease, background 0.2s, color 0.2s;
+  backdrop-filter: blur(4px);
+}
+
+.mediaCard__arrow--prev {
+  left: 8px;
+}
+
+.mediaCard__arrow--next {
+  right: 8px;
+}
+
+.mediaCard__viewport:hover .mediaCard__arrow,
+.mediaCard__viewport:focus-within .mediaCard__arrow {
+  opacity: 0.92;
+}
+
+.mediaCard__arrow:hover {
+  background: rgba(213, 212, 208, 0.94);
+  color: #141414;
+}
+
+.mediaCard__sound {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 4;
+  border: 1px solid rgba(213, 212, 208, 0.28);
+  border-radius: 99px;
+  background: rgba(8, 8, 8, 0.62);
+  color: rgba(240, 236, 227, 0.84);
+  font-family: inherit;
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  padding: 5px 9px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.2s, color 0.2s;
+}
+
+.mediaCard__sound:hover {
+  background: rgba(213, 212, 208, 0.94);
+  color: #141414;
+}
+
+.mediaCard__sound[hidden] {
+  display: none;
+}
+
+.mediaCard__bar {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 1px 2px 0;
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(18, 18, 18, 0.5);
+}
+
+.mediaCard__kicker {
+  color: rgba(18, 18, 18, 0.72);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.mediaCard__caption {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  color: rgba(18, 18, 18, 0.7);
+}
+
+.mediaCard__count {
+  white-space: nowrap;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(18, 18, 18, 0.55);
+}
+
+.mediaCard__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px 1px;
+  min-height: 14px;
+}
+
+.mediaCard__dots {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mediaCard__dot {
+  width: 5px;
+  height: 5px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(18, 18, 18, 0.22);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.mediaCard__dot.is-active {
+  background: #141414;
+  transform: scale(1.28);
+}
+
+.mediaCard__dot:hover {
+  background: rgba(18, 18, 18, 0.62);
+}
+
+.mediaCard__hint {
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: rgba(18, 18, 18, 0.38);
+  white-space: nowrap;
 }
 
 /* ---------- 右侧：占满右栏的作品介绍 ---------- */
@@ -591,10 +884,13 @@ body.is-detail #tattooTag {
 }
 
 @media (max-width: 1180px) {
-  .tattooCard {
-    width: 33vw;
+  .detail__left {
+    width: 32vw;
     min-width: 320px;
-    padding: 28px 24px 26px;
+    padding: clamp(16px, 2.8vh, 26px) clamp(16px, 1.8vw, 24px);
+  }
+  .tattooCard {
+    padding: 16px 18px;
   }
   .workPanel {
     width: 32vw;
@@ -631,25 +927,51 @@ body.is-detail #tattooTag {
     opacity: 1;
     transform: none;
   }
-  .tattooCard,
-  .detail.is-open .tattooCard {
+  .detail__left {
     position: relative;
-    top: auto;
-    left: auto;
-    bottom: auto;
+    inset: auto;
     width: auto;
     min-width: 0;
     max-width: none;
-    height: auto;
-    transform: none;
+    padding: 0;
+    gap: 0;
     opacity: 1;
+    transform: none;
     transition: none;
+    pointer-events: auto;
+  }
+  .tattooCard,
+  .mediaCard {
+    width: auto;
+    max-height: none;
     border-radius: 0;
     box-shadow: none;
+    overflow: visible;
+    pointer-events: auto;
+  }
+  .tattooCard {
     padding: 16px 18px 18px;
     background: #d9d8d4;
     border-bottom: 1px solid rgba(18, 18, 18, 0.16);
-    overflow: visible;
+  }
+  .mediaCard {
+    padding: 12px 18px 14px;
+    background: #d9d8d4;
+    border-bottom: 1px solid rgba(18, 18, 18, 0.16);
+    gap: 8px;
+  }
+  .mediaCard__viewport {
+    aspect-ratio: 16 / 10;
+    max-height: 56vh;
+  }
+  .mediaCard__arrow {
+    opacity: 0.86;
+  }
+  .mediaCard__hint {
+    display: none;
+  }
+  .mediaCard__caption {
+    font-size: 10px;
   }
   .detail.is-open .workPanel {
     transform: none;
@@ -800,6 +1122,9 @@ body.is-detail #tattooTag {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mediaSlide {
+    transition: none;
+  }
   #brand,
   .hint__tri {
     animation: none;

@@ -25,6 +25,7 @@ import { getArmPose, poseForePoint, poseForeVec } from '../core/armpose.js';
 import { FINGER_BONES, HAND_ORIGIN } from '../skeleton/arms.js';
 import { TATTOOS, buildTattooMap, buildTattooNeighbors } from '../content/tattoos.js';
 import { getTattooArt } from '../content/tattooArt.js';
+import { computeGardenEllipse } from './secretGarden.js';
 import {
   makeBackdrop,
   makeDust,
@@ -130,8 +131,6 @@ export class TattooScene {
     this.detailOpen = false; // 第二层级：背景从骷髅点阵切到纹身局部皮肤层
     this.detailMix = 0; // 0 = 骷髅点阵，1 = 该纹身 + 相邻一圈三角面（带过渡）
     this.detailTattooId = null; // 当前详情对应的纹身下标
-    this.detailYaw = 0; // 第二层级自动正对纹身的 yaw
-    this.detailPitch = 0; // 第二层级自动正对纹身的 pitch
 
     this.grainPattern = null;
     this.backdrop = null;
@@ -287,7 +286,7 @@ export class TattooScene {
     this.pointer.inside = inside;
   }
 
-  /** Task 第三步 / ToBeRevised 第三步 1：打开详情时背景从骷髅切到「该纹身 + 相邻一圈」的局部皮肤层 */
+  /** Task 第三步 / ToBeRevised 第三步 1.2：打开详情时骷髅保持原样，在其身上显示该纹身 + 相邻两圈三角面 */
   setDetailOpen(open, tattooId = null) {
     if (open) {
       this.pointer.inside = false;
@@ -297,25 +296,6 @@ export class TattooScene {
       this.fading.length = 0;
       this.hoverFaceId = -1;
       this.detailTattooId = tattooId === undefined ? null : tattooId;
-      // 用纹身核心三角面的平均法线，算出让它正对镜头的 yaw / pitch
-      if (this.detailTattooId !== null && this.tattooNeighborhoods && this.tattooNeighborhoods[this.detailTattooId]) {
-        let nx = 0;
-        let ny = 0;
-        let nz = 0;
-        for (const id of this.tattooNeighborhoods[this.detailTattooId].core) {
-          const f = this.faces[id];
-          nx += f.nx;
-          ny += f.ny;
-          nz += f.nz;
-        }
-        const len = Math.hypot(nx, ny, nz) || 1;
-        nx /= len;
-        ny /= len;
-        nz /= len;
-        this.detailYaw = Math.atan2(-nx, nz);
-        const h = Math.hypot(nx, nz) || 1;
-        this.detailPitch = clamp(Math.atan2(ny, h), -0.45, 0.45);
-      }
       if (this.lastSkinOn || this.lastTattooId !== null) {
         this.lastSkinOn = false;
         this.lastTattooId = null;
@@ -352,19 +332,22 @@ export class TattooScene {
     this.cy = view.h * cyFrac;
     this.focal = s * cam.camDist;
     this.gateRadius = cfg.skin.activationRadius * s;
-    this.backdrop = makeBackdrop(view.w, view.h, view.dpr, cfg);
+    // 第一层级 · 秘密花园：隐形椭圆完整包住全状态骷髅，花只画在椭圆外
+    this.gardenEllipse = computeGardenEllipse(view.w, view.h, s, this.cx, this.cy, spread);
+    this.backdrop = makeBackdrop(view.w, view.h, view.dpr, cfg, this.gardenEllipse);
   }
 
   /** 每帧第一步：推进时间与相机（不做绘制） */
   update(dt) {
     this.dt = dt;
-    this.time += dt;
 
-    // 第二层级背景过渡：骷髅点阵 ↔ 纹身 + 相邻一圈皮肤三角面
+    // 第二层级叠加皮肤岛的淡入 / 淡出（第一层级骷髅本身照常更新）
     const mixTarget = this.detailOpen ? 1 : 0;
     const mixStep = dt / 0.34;
     if (this.detailMix < mixTarget) this.detailMix = Math.min(mixTarget, this.detailMix + mixStep);
     else if (this.detailMix > mixTarget) this.detailMix = Math.max(mixTarget, this.detailMix - mixStep);
+
+    this.time += dt;
 
     const m = this.cfg.motion;
     const t = this.time;
@@ -387,16 +370,6 @@ export class TattooScene {
 
     this.yaw = this.baseYaw + yawIdle + this.followYaw;
     this.pitch = clamp(this.basePitch + pitchIdle + this.followPitch, -0.45, 0.45);
-
-    // 第二层级：镜头平滑转到正对纹身的角度，关闭后回到用户原来的视角
-    if (this.detailMix > 0.001 && this.detailTattooId !== null) {
-      const ease = smoothstep(0, 1, this.detailMix);
-      let dy = this.detailYaw - this.yaw;
-      dy = ((((dy + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
-      this.yaw += dy * ease;
-      this.pitch = lerp(this.pitch, this.detailPitch, ease);
-    }
-
     this.cosY = Math.cos(this.yaw);
     this.sinY = Math.sin(this.yaw);
     this.cosP = Math.cos(this.pitch);
@@ -426,7 +399,7 @@ export class TattooScene {
       st.fingersL[i] = 0;
       st.fingersR[i] = 0;
     }
-    if (!g || !g.enabled || this.calm || this.detailOpen || this.detailMix > 0.001) return;
+    if (!g || !g.enabled || this.calm) return;
     const t = this.time - g.firstDelay;
     if (t < 0) return;
     const u = t % g.period;
@@ -1401,116 +1374,61 @@ export class TattooScene {
     return null;
   }
 
-  /** 三栏布局中间主页面可见区域（与 style.css 左右面板宽度一致） */
-  detailWindow() {
-    const w = this.view.w;
-    const h = this.view.h;
-    if (w <= 900) return { x0: 0, x1: w, cx: w * 0.5, cy: h * 0.5, w, h };
-    let leftW;
-    let rightW;
-    if (w <= 1180) {
-      leftW = clamp(w * 0.33, 320, 660);
-      rightW = clamp(w * 0.32, 310, 640);
-    } else {
-      leftW = clamp(w * 0.32, 340, 660);
-      rightW = clamp(w * 0.31, 330, 640);
-    }
-    const x0 = leftW;
-    const x1 = Math.max(x0 + 120, w - rightW);
-    return { x0, x1, cx: (x0 + x1) * 0.5, cy: h * 0.5, w: x1 - x0, h };
-  }
-
-  /** 第二层级背景：只显示带该纹身的三角面 + 与之共边相连的邻近一圈三角面（正对镜头、居中放大在中间栏） */
+  /** 第二层级：在骷髅身上原位叠加带该纹身的三角面 + 与之相邻的两圈三角面（不改变第一层级骷髅） */
   drawDetailSkin(ctx) {
     const ti = this.detailTattooId;
     if (ti === null || ti === undefined) return;
     const nb = this.tattooNeighborhoods && this.tattooNeighborhoods[ti];
     if (!nb) return;
-    const S = this.cfg.colors.skin;
     const { scrX, scrY } = this;
     const ids = [];
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    // 第二层级的局部皮肤岛：带该纹身的三角面 + 共边相邻一圈全部保留（不做正反面剔除，保证纹身完整）
     for (const id of nb.all) {
+      if (!this.faceFront[id]) continue;
       ids.push(id);
-      const f = this.faces[id];
-      for (const vi of [f.a, f.b, f.c]) {
-        const x = scrX[vi];
-        const y = scrY[vi];
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
     }
     if (!ids.length) return;
-    // 由远到近排序，避免局部皮肤在手腕 / 躯干处前后穿插
+    // 由远到近排序，让局部皮肤正确贴合当前骷髅朝向
     ids.sort((a, b) => this.faceZ[a] - this.faceZ[b]);
 
-    // 把局部皮肤块等比缩放并移到三栏中间的主页面黑区中央
-    const win = this.detailWindow();
-    const bw = Math.max(1, maxX - minX);
-    const bh = Math.max(1, maxY - minY);
-    const fitScale = Math.min((win.w * 0.72) / bw, (win.h * 0.66) / bh, 2.9);
-    const scale = clamp(fitScale, 0.65, 2.9);
-    const targetX = win.cx;
-    const targetY = win.cy - win.h * 0.005;
-    const bcx = (minX + maxX) * 0.5;
-    const bcy = (minY + maxY) * 0.5;
-
-    const def = TATTOOS[ti];
-    const design = def ? getTattooArt(def.key) : null;
-
+    // 1) 一层整体柔光 + 平均肤色垫底（与第一层级纹身组显形效果一致）
+    const cfg = this.cfg;
+    let cr = 0;
+    let cg = 0;
+    let cb = 0;
+    for (const id of ids) {
+      const c = this.skinColor(this.faceShade[id], this.faceHueMix[id], this.faceChromaMul[id]);
+      cr += c[0];
+      cg += c[1];
+      cb += c[2];
+    }
+    const avg = [Math.round(cr / ids.length), Math.round(cg / ids.length), Math.round(cb / ids.length)];
     ctx.save();
-    ctx.translate(targetX, targetY);
-    ctx.scale(scale, scale);
-    ctx.translate(-bcx, -bcy);
-    const edgeWidth = Math.max(0.85, 1.0) / scale;
-    // 先铺完所有三角面的皮肤色，再统一贴纹身墨稿（避免邻近面在墨稿之后盖住纹身）
+    ctx.beginPath();
     for (const id of ids) {
       const f = this.faces[id];
-      const ax = scrX[f.a];
-      const ay = scrY[f.a];
-      const bx = scrX[f.b];
-      const by = scrY[f.b];
-      const cx = scrX[f.c];
-      const cy = scrY[f.c];
-      const tone = this.faceShade[id];
-      const lch = facetLch(
-        tone,
-        this.faceHueMix ? this.faceHueMix[id] : 0.5,
-        this.faceChromaMul ? this.faceChromaMul[id] : 1,
-        S,
-      );
-      const depthCue = clamp((this.faceZ[id] + 0.16) / 0.32, 0, 1);
-      const mul = 0.88 + 0.12 * depthCue;
-      const c = oklchToRgb(lch.L, lch.C, lch.H);
-      const r = Math.round(c[0] * mul);
-      const g = Math.round(c[1] * mul);
-      const b = Math.round(c[2] * mul);
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(bx, by);
-      ctx.lineTo(cx, cy);
+      ctx.moveTo(scrX[f.a], scrY[f.a]);
+      ctx.lineTo(scrX[f.b], scrY[f.b]);
+      ctx.lineTo(scrX[f.c], scrY[f.c]);
       ctx.closePath();
-      ctx.fillStyle = `rgb(${r},${g},${b})`;
-      ctx.fill();
-      // 极细内缘线：让三角面清晰可辨
-      ctx.strokeStyle = rgba(S.edge, 0.16 + 0.22 * tone);
-      ctx.lineWidth = edgeWidth;
-      ctx.stroke();
     }
+    ctx.shadowColor = rgba(avg, 0.34);
+    ctx.shadowBlur = cfg.skin.glow * 0.95;
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = rgba(avg, 1);
+    ctx.fill();
+    ctx.restore();
+
+    // 2) 逐面皮肤：分面着色 + 面内渐变 + 细颗粒 + 内缘高光
+    for (const id of ids) this.paintFaceBase(ctx, id, false);
+
+    // 3) 纹身核心面贴墨稿（先铺完所有面再贴，避免邻近面盖住纹身）
+    const def = TATTOOS[ti];
+    const design = def ? getTattooArt(def.key) : null;
     if (design) {
       for (const id of ids) {
-        if (this.tattooMap.faceToTattoo[id] === ti) {
-          this.paintFaceInk(ctx, id, design);
-        }
+        if (this.tattooMap.faceToTattoo[id] === ti) this.paintFaceInk(ctx, id, design);
       }
     }
-    ctx.restore();
   }
 
   draw(ctx) {
@@ -1531,15 +1449,12 @@ export class TattooScene {
 
     const mix = clamp(this.detailMix, 0, 1);
 
-    // 白色点阵骷髅（进入第二层级时淡出）
-    if (mix < 0.999) {
-      ctx.save();
-      if (mix > 0.001) ctx.globalAlpha = 1 - mix;
-      this.drawDots(ctx);
-      ctx.restore();
-    }
+    // 第一层级骷髅：始终按原逻辑绘制（不因第二层级消失 / 冻结 / 平移）
+    ctx.save();
+    this.drawDots(ctx);
+    ctx.restore();
 
-    // 第二层级：该纹身 + 相邻一圈三角面的局部皮肤层（淡入）
+    // 第二层级：在骷髅身上原位叠加「该纹身 + 相邻两圈」皮肤与墨稿
     if (mix > 0.001) {
       ctx.save();
       ctx.globalAlpha = mix;
@@ -1547,7 +1462,7 @@ export class TattooScene {
       ctx.restore();
     }
 
-    // 第一层级：命中 + 单面 / 纹身组的皮肤显形（第二层级与过渡期间不参与）
+    // 第一层级：命中 + 单面 / 纹身组的皮肤显形（第二层级打开与过渡期间不参与）
     if (!this.detailOpen && mix <= 0.001) {
       this.updateSelection(this.dt);
       for (const gr of this.fading) {

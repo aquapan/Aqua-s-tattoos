@@ -3,6 +3,7 @@
  */
 
 import { makeRng } from '../core/rng.js';
+import { drawSecretGarden } from './secretGarden.js';
 
 /** 细噪点方块（给背景做胶片颗粒，也给皮肤做颗粒纹理） */
 function makeNoiseTile(size, seed, mode) {
@@ -50,7 +51,7 @@ function makeNoiseTile(size, seed, mode) {
 }
 
 /** 背景：暖黑渐变 + 四角压暗 + 细颗粒（按设备像素创建，保证颗粒清晰） */
-export function makeBackdrop(w, h, dpr, cfg) {
+export function makeBackdrop(w, h, dpr, cfg, ellipse = null) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w * dpr));
   c.height = Math.max(1, Math.round(h * dpr));
@@ -80,6 +81,14 @@ export function makeBackdrop(w, h, dpr, cfg) {
     g.fillStyle = pat;
     g.fillRect(0, 0, W, H);
     g.globalAlpha = 1;
+  }
+
+  // 第一层级背景装饰：秘密花园（只在隐形椭圆之外，象牙白线稿 + 少量赭金/鼠尾草绿）
+  if (ellipse) {
+    g.save();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawSecretGarden(g, w, h, ellipse, cfg.seed, cfg.colors.skin);
+    g.restore();
   }
   return c;
 }

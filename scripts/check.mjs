@@ -18,6 +18,7 @@ import { buildSkinMesh } from '../src/skin/mesh.js';
 import { buildTattooMap, buildTattooNeighbors, TATTOOS } from '../src/content/tattoos.js';
 import { pointInTri } from '../src/core/math.js';
 import { facetLch, oklchToRgb, relativeLuma } from '../src/core/color.js';
+import { WORKS } from '../src/content/works.js';
 
 let failed = false;
 const fail = (msg) => {
@@ -196,21 +197,25 @@ for (const tt of TATTOOS) {
 }
 if (!artBad) ok(`纹身墨稿资源齐全：${TATTOOS.map((tt) => `${tt.key}.png`).join(' / ')}`);
 
-// 第二层级皮肤岛：带该纹身的三角面 + 共边相邻一圈三角面
+// 第二层级皮肤岛：带该纹身的三角面 + 共边相邻两圈三角面
 const neighbors = buildTattooNeighbors(mesh, tattooMap);
 let nbBad = 0;
 for (let ti = 0; ti < neighbors.length; ti++) {
   const nb = neighbors[ti];
   const core = new Set(nb.core);
+  const r1 = new Set(nb.ring1);
+  const r2 = new Set(nb.ring2);
   const all = new Set(nb.all);
   if (nb.core.length !== tattooMap.tattooFaces[ti].length) nbBad++;
-  if (nb.ring.length < 1) nbBad++;
-  if (nb.ring.some((id) => core.has(id))) nbBad++;
-  if (all.size !== nb.core.length + nb.ring.length) nbBad++;
+  if (nb.ring1.length < 1 || nb.ring2.length < 1) nbBad++;
+  if ([...r1].some((id) => core.has(id))) nbBad++;
+  if ([...r2].some((id) => core.has(id) || r1.has(id))) nbBad++;
+  if (all.size !== nb.core.length + nb.ring1.length + nb.ring2.length) nbBad++;
+  if (nb.ring.length !== nb.ring1.length + nb.ring2.length) nbBad++;
   if (nb.all.some((id) => !mesh.faces[id])) nbBad++;
 }
 if (nbBad) fail(`纹身邻接皮肤岛有 ${nbBad} 处问题`);
-else ok(`第二层级皮肤岛：${TATTOOS.map((tt, ti) => `${tt.key}:${neighbors[ti].core.length}+${neighbors[ti].ring.length}邻`).join(' / ')}`);
+else ok(`第二层级皮肤岛（核心+两圈）：${TATTOOS.map((tt, ti) => `${tt.key}:${neighbors[ti].core.length}+${neighbors[ti].ring1.length}+${neighbors[ti].ring2.length}`).join(' / ')}`);
 
 /* ---------- 4. 正面骨骼点必须被某个正面三角面盖住 ---------- */
 function coverage(yaw, pitch) {
@@ -315,6 +320,38 @@ for (const [yaw, pitch, tol] of poses) {
     );
   } else {
     ok(`覆盖检查 yaw=${yaw.toFixed(2)} pitch=${pitch.toFixed(2)}：正面点 ${total}，漏 ${miss}`);
+  }
+}
+
+/* ---------- 作品影像（第二层级左下回忆相册） ---------- */
+{
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  let mediaCount = 0;
+  let mediaBad = 0;
+  const kinds = { image: 0, video: 0 };
+  for (const work of Object.values(WORKS)) {
+    const list = Array.isArray(work.media) ? work.media : [];
+    for (const m of list) {
+      mediaCount++;
+      const kindOk = m.type === 'image' || m.type === 'video';
+      if (kindOk) kinds[m.type]++;
+      const checkFile = (rel) => {
+        if (typeof rel !== 'string' || !rel.length) return false;
+        const fp = path.join(root, 'public', rel.replace(/^\//, ''));
+        return fs.existsSync(fp) && fs.statSync(fp).size > 1000;
+      };
+      if (!kindOk || !checkFile(m.src)) {
+        mediaBad++;
+        fail(`作品影像配置异常：${work.id} ${m.type} ${m.src}`);
+      }
+      if (m.type === 'video' && !checkFile(m.poster)) {
+        mediaBad++;
+        fail(`视频封面缺失：${work.id} ${m.poster}`);
+      }
+    }
+  }
+  if (!mediaBad) {
+    ok(`作品影像：${Object.keys(WORKS).length} 件作品，共 ${mediaCount} 项（图片 ${kinds.image} / 视频 ${kinds.video}），资源文件均存在`);
   }
 }
 

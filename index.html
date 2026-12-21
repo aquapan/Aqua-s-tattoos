@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#040404" />
     <title>周小攀 — 作品集</title>
@@ -53,34 +53,62 @@
     <!-- ?debug 时显示：fps / 点数 / 命中面 -->
     <pre id="debug" hidden></pre>
 
-    <!-- 第二层级：左侧纹身介绍卡 + 右侧作品介绍栏（Task 第三步） -->
+    <!-- 第二层级：左侧浮动双卡（纹身介绍 + 作品影像回忆相册）+ 右侧作品介绍栏（Task 第三步） -->
     <div id="detail" class="detail" hidden>
       <div class="detail__backdrop" data-close></div>
       <div class="detail__stage" role="dialog" aria-modal="true" aria-labelledby="detailWorkTitle">
-        <!-- 左侧：纹身图片 + 纹身相关介绍 -->
-        <aside class="tattooCard" aria-labelledby="detailTitle">
-          <div class="tattooCard__head">
-            <span class="tattooCard__kicker">纹身介绍 · TATTOO</span>
-            <span class="tattooCard__no"><span id="detailNo"></span> · <span id="detailEn"></span></span>
-          </div>
-          <figure class="tattooCard__art">
-            <canvas id="detailArt"></canvas>
-          </figure>
-          <div class="tattooCard__body">
-            <h2 class="tattooCard__title" id="detailTitle"></h2>
-            <p class="tattooCard__line" id="detailLine"></p>
-            <dl class="tattooCard__meta">
-              <div>
-                <dt>位置</dt>
-                <dd id="detailLocation"></dd>
+        <!-- 左侧浮动双卡：上 = 纹身介绍；下 = 作品照片 / 视频回忆相册 -->
+        <div class="detail__left">
+          <aside class="tattooCard" aria-labelledby="detailTitle">
+            <div class="tattooCard__head">
+              <span class="tattooCard__kicker">纹身介绍 · TATTOO</span>
+              <span class="tattooCard__no"><span id="detailNo"></span> · <span id="detailEn"></span></span>
+            </div>
+            <figure class="tattooCard__art">
+              <canvas id="detailArt"></canvas>
+            </figure>
+            <div class="tattooCard__body">
+              <h2 class="tattooCard__title" id="detailTitle"></h2>
+              <p class="tattooCard__line" id="detailLine"></p>
+              <dl class="tattooCard__meta">
+                <div>
+                  <dt>位置</dt>
+                  <dd id="detailLocation"></dd>
+                </div>
+                <div>
+                  <dt>图案</dt>
+                  <dd id="detailPattern"></dd>
+                </div>
+              </dl>
+            </div>
+          </aside>
+
+          <aside class="mediaCard is-empty" id="detailMediaCard" aria-label="作品照片与视频">
+            <div class="mediaCard__viewport" id="detailMediaViewport" tabindex="0" aria-label="作品照片与视频，鼠标滚轮或按钮翻页">
+              <div class="mediaCard__slides" id="detailMediaSlides"></div>
+              <div class="mediaCard__empty" id="detailMediaEmpty">
+                <span>作品影像整理中</span>
+                <small>PHOTOS &amp; VIDEO · COMING SOON</small>
               </div>
-              <div>
-                <dt>图案</dt>
-                <dd id="detailPattern"></dd>
-              </div>
-            </dl>
-          </div>
-        </aside>
+              <button class="mediaCard__arrow mediaCard__arrow--prev" type="button" data-media-prev aria-label="上一张">
+                <span aria-hidden="true">‹</span>
+              </button>
+              <button class="mediaCard__arrow mediaCard__arrow--next" type="button" data-media-next aria-label="下一张">
+                <span aria-hidden="true">›</span>
+              </button>
+              <button class="mediaCard__sound" type="button" data-media-sound aria-pressed="false" hidden>声音 · 关</button>
+            </div>
+            <div class="mediaCard__bar">
+              <span class="mediaCard__kicker">作品影像 · GALLERY</span>
+              <span class="mediaCard__caption" id="detailMediaCaption"></span>
+              <span class="mediaCard__count"><span id="detailMediaIndex">01</span> / <span id="detailMediaTotal">01</span></span>
+            </div>
+            <div class="mediaCard__foot">
+              <div class="mediaCard__dots" id="detailMediaDots" role="tablist" aria-label="作品影像翻页"></div>
+              <span class="mediaCard__hint">停留滚轮翻页</span>
+            </div>
+          </aside>
+        </div>
 
         <!-- 右侧：对应作品介绍（占满右栏，可滚动） -->
         <section class="workPanel" aria-labelledby="detailWorkTitle">
