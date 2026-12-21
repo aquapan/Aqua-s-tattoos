@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 import { TattooScene } from './scene/scene.js';
 import { makeSkinGrainPattern } from './scene/graphics.js';
 import { TATTOOS } from './content/tattoos.js';
-import { getTattooArt, preloadTattooArt } from './content/tattooArt.js';
+import { getTattooArt, onTattooArtReady, preloadTattooArt } from './content/tattooArt.js';
 import { getWork } from './content/works.js';
 
 /**
@@ -194,9 +194,7 @@ window.addEventListener('keydown', (e) => {
 /* ---------------- 第二层级：纹身介绍卡 + 作品介绍栏（Task 第三步） ---------------- */
 let detailCloseTimer = 0;
 
-function drawDetailArt(tattoo) {
-  const design = getTattooArt(tattoo.key);
-  if (!design) return;
+function paintDetailArt(design) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const cssW = design.width;
   const cssH = design.height;
@@ -207,9 +205,34 @@ function drawDetailArt(tattoo) {
   detailArt.style.height = '';
   const c = detailArt.getContext('2d');
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  // 透明底：只画墨稿，背景直接透出纹身卡的粉紫渐变（图片与板块底色融为一体，无硬边缘）
   c.clearRect(0, 0, cssW, cssH);
+  // 墨迹周围先铺一层跟随笔画形状的浅色柔光（Canvas shadow，只沿墨迹 alpha 扩散，没有矩形边界），
+  // 保证卡片底色再透明、不同浏览器合成有差异时，黑色墨稿也始终清晰可见；
+  // 再叠一层干净的黑墨，保持墨稿原本质感。
+  const glowBlur = Math.max(cssW, cssH) * 0.022;
+  c.save();
+  c.shadowColor = 'rgba(255, 244, 251, 0.96)';
+  c.shadowBlur = glowBlur;
+  c.shadowOffsetX = 0;
+  c.shadowOffsetY = 0;
   c.drawImage(design, 0, 0, cssW, cssH);
+  c.drawImage(design, 0, 0, cssW, cssH);
+  c.restore();
+  c.drawImage(design, 0, 0, cssW, cssH);
+}
+
+let detailArtKey = null;
+
+function drawDetailArt(tattoo) {
+  detailArtKey = tattoo.key;
+  const design = getTattooArt(tattoo.key);
+  if (!design) return;
+  paintDetailArt(design);
+  // 墨稿可能仍在异步加载：加载完成后若详情仍停在同一个纹身，自动补画（避免停在空白透明画布）
+  onTattooArtReady(tattoo.key, (canvas) => {
+    if (detailArtKey !== tattoo.key || detailEl.hidden) return;
+    paintDetailArt(canvas);
+  });
 }
 
 /* ---------------- 第二层级左下：作品影像回忆相册（图片 / 视频自动左滑 + 手动翻页） ---------------- */

@@ -23,15 +23,18 @@ const ASSET_URLS = {
   fish: new URL('./art/fish.png', import.meta.url).href,
 };
 
-const cache = new Map();
+const cache = new Map(); // key -> { canvas, ready, error, listeners }
 
 export function getTattooArt(key) {
-  if (cache.has(key)) return cache.get(key);
+  const cached = cache.get(key);
+  if (cached) return cached.canvas;
   const size = TATTOO_ART_SIZE[key];
   if (!size || typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = size.w;
   canvas.height = size.h;
+  const entry = { canvas, ready: false, error: false, listeners: [] };
+  cache.set(key, entry);
   const img = new Image();
   img.decoding = 'async';
   img.onload = () => {
@@ -40,10 +43,41 @@ export function getTattooArt(key) {
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
     c.drawImage(img, 0, 0, canvas.width, canvas.height);
+    entry.ready = true;
+    const listeners = entry.listeners;
+    entry.listeners = [];
+    for (const cb of listeners) {
+      try {
+        cb(canvas);
+      } catch {
+        /* 单个回调失败不影响其它监听方 */
+      }
+    }
+  };
+  img.onerror = () => {
+    entry.error = true;
   };
   img.src = ASSET_URLS[key];
-  cache.set(key, canvas);
   return canvas;
+}
+
+/**
+ * 墨稿异步加载完成时回调（若已加载则同步执行）。
+ * main.js 的详情卡用它兜底：即使详情在图片还没加载完时就被打开，
+ * 墨稿 onload 后也会自动重绘到 #detailArt，不会停在空白透明画布。
+ */
+export function onTattooArtReady(key, cb) {
+  let entry = cache.get(key);
+  if (!entry) {
+    getTattooArt(key);
+    entry = cache.get(key);
+  }
+  if (!entry) return;
+  if (entry.ready) {
+    cb(entry.canvas);
+    return;
+  }
+  entry.listeners.push(cb);
 }
 
 export function preloadTattooArt() {
