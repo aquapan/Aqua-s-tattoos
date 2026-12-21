@@ -90,7 +90,7 @@ export function drawSecretGarden(g, w, h, ellipse, seed = 7, skinPal = null) {
   // 给左上字标 / 右下提示留一点呼吸空间，避免细线穿过文字
   // 字标 / 右下提示：先不阻挡花叶，等花园画完后再在文字区域下方轻轻压暗（避免挖空角落）
   const uiPads = [
-    { x: 12, y: 14, w: Math.max(112, Math.min(174, w * 0.122)), h: 50 },
+    // 左上字标已移除，不再压暗左上角；仅保留右下角「拖动 · 转身」小提示的柔和压暗
     { x: w - 120, y: h - 48, w: 110, h: 40 },
   ];
   const reserved = [];

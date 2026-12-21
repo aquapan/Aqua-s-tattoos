@@ -20,12 +20,6 @@
       黑底上的白色点阵上半身骷髅。把光标移到骨架上，光标所在的一小块三角形皮肤会以肉粉色显形。
     </p>
 
-    <!-- 左上角字标 -->
-    <header id="brand">
-      <span class="brand__name">周小攀</span>
-      <span class="brand__sub">PORTFOLIO · TATTOO</span>
-    </header>
-
     <!-- 底部操作提示（第一次显形后自动消失） -->
     <div id="hint" aria-hidden="true">
       <svg class="hint__tri" width="12" height="11" viewBox="0 0 12 11" aria-hidden="true">
@@ -60,10 +54,6 @@
         <!-- 左侧浮动双卡：上 = 纹身介绍；下 = 作品照片 / 视频回忆相册 -->
         <div class="detail__left">
           <aside class="tattooCard" aria-labelledby="detailTitle">
-            <div class="tattooCard__head">
-              <span class="tattooCard__kicker">纹身介绍 · TATTOO</span>
-              <span class="tattooCard__no"><span id="detailNo"></span> · <span id="detailEn"></span></span>
-            </div>
             <figure class="tattooCard__art">
               <canvas id="detailArt"></canvas>
             </figure>
@@ -84,28 +74,16 @@
           </aside>
 
           <aside class="mediaCard is-empty" id="detailMediaCard" aria-label="作品照片与视频">
-            <div class="mediaCard__viewport" id="detailMediaViewport" tabindex="0" aria-label="作品照片与视频，鼠标滚轮或按钮翻页">
+            <div class="mediaCard__viewport" id="detailMediaViewport" tabindex="0" aria-label="作品照片与视频，鼠标滚轮翻页">
               <div class="mediaCard__slides" id="detailMediaSlides"></div>
-              <div class="mediaCard__empty" id="detailMediaEmpty">
-                <span>作品影像整理中</span>
-                <small>PHOTOS &amp; VIDEO · COMING SOON</small>
+              <div class="mediaCard__empty" id="detailMediaEmpty" aria-hidden="true">
+                <svg width="34" height="28" viewBox="0 0 34 28" fill="none">
+                  <rect x="1" y="1" width="32" height="26" stroke="currentColor" stroke-width="1.4" />
+                  <circle cx="10" cy="9" r="2.2" stroke="currentColor" stroke-width="1.2" />
+                  <path d="M3 23l8.5-8 6 5.2L23 15l8 8" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                </svg>
               </div>
-              <button class="mediaCard__arrow mediaCard__arrow--prev" type="button" data-media-prev aria-label="上一张">
-                <span aria-hidden="true">‹</span>
-              </button>
-              <button class="mediaCard__arrow mediaCard__arrow--next" type="button" data-media-next aria-label="下一张">
-                <span aria-hidden="true">›</span>
-              </button>
-              <button class="mediaCard__sound" type="button" data-media-sound aria-pressed="false" hidden>声音 · 关</button>
-            </div>
-            <div class="mediaCard__bar">
-              <span class="mediaCard__kicker">作品影像 · GALLERY</span>
-              <span class="mediaCard__caption" id="detailMediaCaption"></span>
-              <span class="mediaCard__count"><span id="detailMediaIndex">01</span> / <span id="detailMediaTotal">01</span></span>
-            </div>
-            <div class="mediaCard__foot">
               <div class="mediaCard__dots" id="detailMediaDots" role="tablist" aria-label="作品影像翻页"></div>
-              <span class="mediaCard__hint">停留滚轮翻页</span>
             </div>
           </aside>
         </div>

@@ -30,11 +30,7 @@ const detailArt = document.getElementById('detailArt');
 const mediaCard = document.getElementById('detailMediaCard');
 const mediaViewport = document.getElementById('detailMediaViewport');
 const mediaSlidesEl = document.getElementById('detailMediaSlides');
-const mediaCaptionEl = document.getElementById('detailMediaCaption');
-const mediaIndexEl = document.getElementById('detailMediaIndex');
-const mediaTotalEl = document.getElementById('detailMediaTotal');
 const mediaDotsEl = document.getElementById('detailMediaDots');
-const mediaSoundBtn = mediaCard?.querySelector('[data-media-sound]');
 
 const params = new URLSearchParams(location.search);
 const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -199,24 +195,8 @@ function drawDetailArt(tattoo) {
   detailArt.style.height = '';
   const c = detailArt.getContext('2d');
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  // 肉色皮肤底
-  const g = c.createLinearGradient(0, 0, cssW, cssH);
-  // 与新的彩色分面皮肤呼应：暖粉 → 紫粉 → 蓝紫
-  g.addColorStop(0, '#f1c6c2');
-  g.addColorStop(0.52, '#cfa4d2');
-  g.addColorStop(1, '#9b91d8');
-  c.fillStyle = g;
-  c.fillRect(0, 0, cssW, cssH);
-  // 轻微的皮肤颗粒
-  const grain = makeSkinGrainPattern(c, CONFIG);
-  if (grain) {
-    c.save();
-    c.globalAlpha = 0.5;
-    c.fillStyle = grain;
-    c.fillRect(0, 0, cssW, cssH);
-    c.restore();
-  }
-  // 墨稿
+  // 透明底：只画墨稿，背景直接透出纹身卡的粉紫渐变（图片与板块底色融为一体，无硬边缘）
+  c.clearRect(0, 0, cssW, cssH);
   c.drawImage(design, 0, 0, cssW, cssH);
 }
 
@@ -270,21 +250,12 @@ function updateMediaUI() {
   const idx = Math.max(0, Math.min(n - 1, mediaState.index));
   const item = mediaState.items[idx];
   if (!item) return;
-  mediaIndexEl.textContent = String(idx + 1).padStart(2, '0');
-  mediaTotalEl.textContent = String(n).padStart(2, '0');
-  mediaCaptionEl.textContent = item.caption || '';
   mediaDotsEl.querySelectorAll('.mediaCard__dot').forEach((dot, i) => {
     const on = i === idx;
     dot.classList.toggle('is-active', on);
     dot.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  const isVideo = item.type === 'video';
-  mediaCard.classList.toggle('has-video', isVideo);
-  if (mediaSoundBtn) {
-    mediaSoundBtn.hidden = !isVideo;
-    mediaSoundBtn.textContent = mediaState.muted ? '声音 · 关' : '声音 · 开';
-    mediaSoundBtn.setAttribute('aria-pressed', mediaState.muted ? 'false' : 'true');
-  }
+  mediaCard.classList.toggle('has-video', item.type === 'video');
   mediaCard.classList.toggle('is-single', n <= 1);
 }
 
@@ -457,10 +428,6 @@ function buildMediaShow(work) {
   mediaState.slides = [];
   mediaSlidesEl.innerHTML = '';
   mediaDotsEl.innerHTML = '';
-  mediaCaptionEl.textContent = '';
-  mediaIndexEl.textContent = '00';
-  mediaTotalEl.textContent = String(items.length).padStart(2, '0');
-  if (mediaSoundBtn) mediaSoundBtn.hidden = true;
   if (!items.length) {
     mediaCard.classList.add('is-empty');
     mediaCard.classList.remove('has-video');
@@ -548,26 +515,9 @@ if (mediaCard) {
   );
   mediaCard.addEventListener('click', (e) => {
     const dot = e.target.closest('[data-media-dot]');
-    if (dot) {
-      const i = Number(dot.dataset.mediaDot);
-      if (Number.isFinite(i)) goToMedia(i, i >= mediaState.index ? 1 : -1);
-      return;
-    }
-    const sound = e.target.closest('[data-media-sound]');
-    if (sound) {
-      if (!mediaState.activeVideo) return;
-      mediaState.muted = !mediaState.muted;
-      mediaState.activeVideo.muted = mediaState.muted;
-      updateMediaUI();
-      return;
-    }
-    if (e.target.closest('[data-media-prev]')) {
-      goToMedia(mediaState.index - 1, -1);
-      return;
-    }
-    if (e.target.closest('[data-media-next]')) {
-      goToMedia(mediaState.index + 1, 1);
-    }
+    if (!dot) return;
+    const i = Number(dot.dataset.mediaDot);
+    if (Number.isFinite(i)) goToMedia(i, i >= mediaState.index ? 1 : -1);
   });
 }
 if (mediaViewport) {
@@ -607,8 +557,6 @@ function openTattooDetail(tattoo) {
   clearTimeout(detailCloseTimer);
   const work = getWork(tattoo.workKey);
   // 左栏：纹身相关
-  document.getElementById('detailNo').textContent = tattoo.no;
-  document.getElementById('detailEn').textContent = tattoo.en;
   document.getElementById('detailTitle').textContent = tattoo.name;
   document.getElementById('detailLine').textContent = tattoo.line;
   document.getElementById('detailLocation').textContent = tattoo.location;
