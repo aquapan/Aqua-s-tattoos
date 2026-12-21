@@ -329,7 +329,10 @@ export class TattooScene {
     const s = Math.min((view.h * hFill) / this.figH, (view.w * cam.widthFill) / this.figW);
     this.s = s;
     this.cx = view.w * 0.5 - this.pivotX * s;
-    this.cy = view.h * cyFrac;
+    // 桌面 / 横屏：骷髅略向下平移一点，给顶部 About Me / Aqua / Work 导航留出呼吸间距；
+    // 竖屏顶部空间本来就充足，不再下移（同时让隐形椭圆顶保持在上边缘之上，导航留在暗区里）
+    const navDrop = aspect >= 0.9 ? view.h * 0.02 : 0;
+    this.cy = view.h * cyFrac + navDrop;
     this.focal = s * cam.camDist;
     this.gateRadius = cfg.skin.activationRadius * s;
     // 第一层级 · 秘密花园：隐形椭圆完整包住全状态骷髅，花只画在椭圆外

@@ -17,14 +17,11 @@ import { getWork } from './content/works.js';
 
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d', { alpha: false });
-const hintEl = document.getElementById('hint');
-const hintCn = hintEl.querySelector('.hint__cn');
-const hintEn = hintEl.querySelector('.hint__en');
 const debugEl = document.getElementById('debug');
-const tattooTag = document.getElementById('tattooTag');
-const tattooTagNo = tattooTag.querySelector('.tattooTag__no');
-const tattooTagName = tattooTag.querySelector('.tattooTag__name');
-const tattooTagCta = tattooTag.querySelector('.tattooTag__cta');
+const siteNav = document.getElementById('siteNav');
+const navAbout = document.getElementById('navAbout');
+const navWork = document.getElementById('navWork');
+const aboutEl = document.getElementById('about');
 const detailEl = document.getElementById('detail');
 const detailArt = document.getElementById('detailArt');
 const mediaCard = document.getElementById('detailMediaCard');
@@ -34,7 +31,6 @@ const mediaDotsEl = document.getElementById('detailMediaDots');
 
 const params = new URLSearchParams(location.search);
 const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-const touchQuery = window.matchMedia('(hover: none)');
 const calmFromPrefs = () => reduceQuery.matches || params.has('static');
 const showDebug = params.has('debug');
 
@@ -47,18 +43,6 @@ const scene = new TattooScene({
     const onTattoo = on && tattooId !== null && tattooId !== undefined;
     canvas.classList.toggle('is-tattoo', onTattoo);
     document.body.classList.toggle('is-tattoo', onTattoo);
-    if (on) hideHint();
-    if (on && tattooId !== null && tattooId !== undefined) {
-      const t = TATTOOS[tattooId];
-      if (t) {
-        tattooTagNo.textContent = `纹身 ${t.no}`;
-        tattooTagName.textContent = t.name;
-        tattooTagCta.textContent = touchQuery.matches ? '轻点查看作品 →' : '点击查看作品 →';
-        tattooTag.classList.add('is-on');
-        return;
-      }
-    }
-    tattooTag.classList.remove('is-on');
   },
 });
 scene.setCalm(calmFromPrefs());
@@ -79,7 +63,27 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   scene.resize(view);
-
+  // 顶部导航定位：Aqua 对齐骷髅中轴；About Me / Work 分别在 Aqua 与椭圆-屏幕上边缘交点的中点
+  const rootStyle = document.documentElement.style;
+  const ellipse = scene.gardenEllipse;
+  const navCx = ellipse ? ellipse.cx : scene.cx;
+  rootStyle.setProperty('--skull-center-x', `${navCx}px`);
+  let sideOffset = view.w * 0.18;
+  if (ellipse && ellipse.rx > 0 && ellipse.ry > 0) {
+    let half = 0;
+    if (ellipse.cy - ellipse.ry < 0) {
+      // 椭圆与屏幕上边缘相交：取交点相对中轴的半宽
+      half = ellipse.rx * Math.sqrt(Math.max(0, 1 - (ellipse.cy / ellipse.ry) ** 2));
+    } else {
+      // 竖屏等椭圆顶部落在屏幕内的情形：退化为椭圆在导航高度处的半宽
+      const navLine = Math.min(22, view.h * 0.028);
+      const dy = (navLine - ellipse.cy) / ellipse.ry;
+      half = ellipse.rx * Math.sqrt(Math.max(0, 1 - dy * dy));
+    }
+    sideOffset = Math.max(half / 2, 76);
+  }
+  rootStyle.setProperty('--nav-about-x', `${navCx - sideOffset}px`);
+  rootStyle.setProperty('--nav-work-x', `${navCx + sideOffset}px`);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -172,7 +176,12 @@ window.addEventListener('keydown', (e) => {
     closeTattooDetail();
     return;
   }
+  if (e.key === 'Escape' && aboutEl && !aboutEl.hidden) {
+    closeAbout();
+    return;
+  }
   if (!detailEl.hidden) return;
+  if (aboutEl && !aboutEl.hidden) return;
   if (e.key === 'ArrowLeft') scene.rotateBy(-36, 0);
   else if (e.key === 'ArrowRight') scene.rotateBy(36, 0);
   else if (e.key === 'ArrowUp') scene.rotateBy(0, -24);
@@ -554,6 +563,7 @@ if (mediaViewport) {
 }
 
 function openTattooDetail(tattoo) {
+  if (aboutEl && !aboutEl.hidden) closeAbout();
   clearTimeout(detailCloseTimer);
   const work = getWork(tattoo.workKey);
   // 左栏：纹身相关
@@ -612,38 +622,50 @@ clickHandler = () => {
   if (tattoo) openTattooDetail(tattoo);
 };
 
-/* ---------------- 操作提示 ---------------- */
-let hintTimer = 0;
-let hintShown = false;
-let hintDismissed = false;
+/* ---------------- 主页顶部导航 / About Me 层 ---------------- */
+let aboutCloseTimer = 0;
 
-function setupHintText() {
-  const isTouch = touchQuery.matches;
-  hintCn.textContent = isTouch ? '把手指放在骨架上 · 单指拖动可转身' : '把光标放在骨架上 · 左右拖动可转身';
-  hintEn.textContent = isTouch ? 'TOUCH THE BONES · DRAG TO TURN' : 'HOVER THE BONES · DRAG TO TURN';
-}
-setupHintText();
-touchQuery.addEventListener?.('change', setupHintText);
-
-function showHint() {
-  if (hintDismissed || hintShown) return;
-  hintShown = true;
-  hintEl.classList.add('is-on');
-  hintTimer = setTimeout(hideHint, 16000);
+function openAbout() {
+  if (!aboutEl || !aboutEl.hidden) return;
+  clearTimeout(aboutCloseTimer);
+  aboutEl.hidden = false;
+  document.body.classList.add('is-about');
+  navAbout?.setAttribute('aria-expanded', 'true');
+  navAbout?.setAttribute('aria-current', 'page');
+  navWork?.removeAttribute('aria-current');
+  scene.setPointer(-1e5, -1e5, false);
+  requestAnimationFrame(() => aboutEl.classList.add('is-open'));
+  aboutEl.querySelector('.about__close')?.focus({ preventScroll: true });
 }
 
-function hideHint() {
-  if (hintDismissed) return;
-  hintDismissed = true;
-  hintEl.classList.remove('is-on');
-  clearTimeout(hintTimer);
+function closeAbout() {
+  if (!aboutEl || aboutEl.hidden) return;
+  aboutEl.classList.remove('is-open');
+  document.body.classList.remove('is-about');
+  navAbout?.setAttribute('aria-expanded', 'false');
+  navAbout?.removeAttribute('aria-current');
+  navWork?.setAttribute('aria-current', 'page');
+  clearTimeout(aboutCloseTimer);
+  aboutCloseTimer = setTimeout(() => {
+    if (!aboutEl.classList.contains('is-open')) aboutEl.hidden = true;
+  }, 380);
 }
 
-if (calmFromPrefs()) {
-  setTimeout(showHint, 350);
-} else {
-  setTimeout(showHint, CONFIG.intro.hintDelay * 1000);
-}
+navAbout?.addEventListener('click', () => {
+  if (!aboutEl) return;
+  if (aboutEl.hidden) openAbout();
+  else closeAbout();
+});
+
+navWork?.addEventListener('click', () => {
+  if (aboutEl && !aboutEl.hidden) closeAbout();
+  // Work = 当前的骷髅作品主页面；已在主页面时只复位指针悬停态
+  scene.setPointer(-1e5, -1e5, false);
+});
+
+aboutEl?.addEventListener('click', (e) => {
+  if (e.target.closest('[data-about-close]')) closeAbout();
+});
 
 reduceQuery.addEventListener?.('change', () => {
   scene.setCalm(calmFromPrefs());
@@ -687,4 +709,6 @@ window.__scene = scene;
 window.__CONFIG = CONFIG;
 window.__TATTOOS = TATTOOS;
 window.__openTattooDetail = openTattooDetail;
+window.__openAbout = openAbout;
+window.__closeAbout = closeAbout;
 window.__mediaState = mediaState;

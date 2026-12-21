@@ -1,7 +1,7 @@
 # 代码地图 · 每段代码在哪、负责什么
 
 > 行号会随修改漂移，用函数名 / 字段名搜索更稳。
-> 全部源码约 9367 行（不含 README），纯 Canvas 2D + 原生 ES Module，**零运行时依赖**。
+> 全部源码约 9342 行（不含 README），纯 Canvas 2D + 原生 ES Module，**零运行时依赖**。
 >
 > **当前版本：写实骷髅（含背面）+ 45° A-pose 肘部弯折 + 轻微流动感 + 彩色分面皮肤 + 秘密花园背景（第 9 条）+ 三个纹身详情（新排版浮动双卡 + 作品影像回忆相册）+ 手势动画**
 > （`ToBeRevised.md` 第 1、1.1、2、3、4、5（含 5.1 淡出拖尾）、6（真实纹身还原）、7（每 10 秒招手 / 双手比耶 / 双手比🤘动画）、9（第一层级秘密花园背景装饰）条均已完成；第 8 条暂跳过；
@@ -104,9 +104,9 @@ main.tick(dt)
 
 | 文件 | 行数 | 一句话职责 | 关键导出 |
 |---|---|---|---|
-| `index.html` | 128 | 画布 + 提示 + 转动提示 + 纹身标签 + 详情层（主页左上字标已移除）+ 读屏说明 + debug 节点 | — |
-| `src/main.js` | 690 | 启动、DPR、指针（悬停 / 拖动转身 / 点击）、提示、纹身标签、详情层与作品影像回忆相册、主循环 | —（入口） |
-| `src/style.css` | 994 | 黑底舞台、字标、提示、转身提示、纹身标签、详情层、debug 样式 | — |
+| `index.html` | 122 | 画布 + 顶部导航（About Me / Aqua / Work）+ About 占位层 + 详情层 + 读屏说明 + debug 节点 | — |
+| `src/main.js` | 714 | 启动、DPR、指针（悬停 / 拖动转身 / 点击）、提示、纹身标签、详情层与作品影像回忆相册、主循环 | —（入口） |
+| `src/style.css` | 950 | 黑底舞台、字标、提示、转身提示、纹身标签、详情层、debug 样式 | — |
 | `src/config.js` | 172 | **所有可调参数** | `CONFIG` |
 | `src/core/color.js` | 87 | **OKLCH → sRGB 色板工具**（色域裁剪、明度色标、分面 OKLCH、相对亮度） | `oklchToRgb` `facetLch` `lightnessFromStops` `relativeLuma` |
 | `src/core/math.js` | 77 | 夹取 / 插值 / 缓动 / 向量 / 颜色 / 点在三角形内 | 见下 |
@@ -121,8 +121,8 @@ main.tick(dt)
 | `src/skeleton/index.js` | 137 | 用独立种子组装全身；分配开场延迟；包围盒 + `anatomy` 解剖数量表 | `buildSkeleton` |
 | `src/skin/mesh.js` | 539 | 3D 皮肤网格（7 个部位 / 2216 面）+ 姿态前顶点 / 部位 / 肘部权重 / 手指归属元数据 | `buildSkinMesh` `armCenterAt` |
 | `src/scene/graphics.js` | 118 | 背景 / 秘密花园合成 / 颗粒 / 皮肤颗粒 pattern / 浮尘的预渲染 | `makeBackdrop` `makeSkinGrainPattern` `makeDust` |
-| `src/scene/secretGarden.js` | 1186 | **秘密花园背景**：隐形椭圆计算 + 椭圆外手绘线稿花叶 / 藤蔓 / 金花 / 蝴蝶 | `computeGardenEllipse` `drawSecretGarden` |
-| `src/scene/scene.js` | 1495 | **总调度**：相机 / 转身、投影、点阵 / 纹身局部皮肤岛、命中分组、皮肤与纹身墨稿绘制、过渡、每 10 秒手势动画 | `TattooScene` |
+| `src/scene/secretGarden.js` | 1184 | **秘密花园背景**：隐形椭圆计算 + 椭圆外手绘线稿花叶 / 藤蔓 / 金花 / 蝴蝶 | `computeGardenEllipse` `drawSecretGarden` |
+| `src/scene/scene.js` | 1498 | **总调度**：相机 / 转身、投影、点阵 / 纹身局部皮肤岛、命中分组、皮肤与纹身墨稿绘制、过渡、每 10 秒手势动画 | `TattooScene` |
 | `.github/workflows/deploy.yml` | — | push `main` 自动 `npm ci → check → build` 并发布 `dist/` 到 GitHub Pages（`configure-pages enablement: true` 自动启用 Pages） | `deploy` |
 | `vite.config.js` | 12 | Vite 配置：`base: './'` 相对资源路径（GitHub Pages 仓库子路径 / Vercel 根路径通用） | — |
 | `scripts/check.mjs` | 359 | 纯 Node 自检（数值 / 解剖清单 / 退化 / 覆盖率 / 纹身映射与资源 / 彩色皮肤灰度一致性 / 作品影像配置与资源文件存在性） | — |
@@ -344,15 +344,15 @@ scripts/check.mjs → config.js + skeleton/index.js + skin/mesh.js + core/math.j
 
 > 不在每帧使用 `ctx.filter='blur()'`；普通单面皮肤用一次 `shadowBlur`，纹身多面组先用一次组合路径做整体柔光，再逐面无阴影绘制。
 
-### 2.6b `src/scene/secretGarden.js`（1186 行）— 第一层级秘密花园（ToBeRevised 9）
+### 2.6b `src/scene/secretGarden.js`（1184 行）— 第一层级秘密花园（ToBeRevised 9）
 
 | 函数 | 说明 |
 |---|---|
 | `computeGardenEllipse(w,h,s,cx,cy,spreadDeg)` | 隐形椭圆（**不画线**）：`t=smoothstep(8,45,spreadDeg)`，`ru=lerp(1.08,1.83,t)*1.018`、`rv=lerp(1.45,1.47,t)*1.018`、`vc=lerp(0.08,0.10,t)`，返回 `{cx, cy: cy+vc·s, rx: ru·s, ry: rv·s}`；实测全状态最大归一化半径 0.940–0.984 < 1，完整包住所有动作 / 转动 / 俯仰且不缩小骷髅 |
 | `distToEllipse` / `ellipseClearance` | 私有。点到椭圆边界近似距离（负值在内部）；用于所有花叶校验 |
-| `drawSecretGarden(g,w,h,ellipse,seed,skinPal)` | 只在椭圆外做圆填充密铺：① 四角布主花圆（牡丹 / 雏菊，避开字标 / 提示区）；② 椭圆外抖动网格候选点按半径 `[28,23,18.5,14.5,11.2,8.8,7.0,5.6,4.6]·pf` 由大到小贪心布圆，空间哈希保证圆间 `R1+R2+0.35fs` 不相交，最多 48–210 圆；③ 按圆大小分配牡丹 / 雏菊 / 星花 / 五瓣花 / 风车叶团 / 浆果 / 卷叶 / 小花 / 蝴蝶；赭金约 12%，另有约 15% 花头填皮肤同源色 `TINTS`（暖粉 / 兰紫 / 长春花蓝紫，各取一种整朵单色；四角主花一朵金、对角一朵皮肤色）；`TINTS` 由 `cfg.colors.skin` 经 `facetLch` + `oklchToRgb` 生成；④ 每个图案严格限制在自身圆内（花环风车叶、深色花瓣遮罩叶根），互不堆叠；⑤ 圆外缝隙只补小星 / 小花 / 点彩（不与圆内图案重叠）；⑥ `uiPads` 只对右下「拖动 · 转身」提示做小范围柔和压暗（左上字标移除后取消左上压暗）；无藤蔓花边线、无画出的椭圆轮廓 |
+| `drawSecretGarden(g,w,h,ellipse,seed,skinPal)` | 只在椭圆外做圆填充密铺：① 四角布主花圆（牡丹 / 雏菊，避开字标 / 提示区）；② 椭圆外抖动网格候选点按半径 `[28,23,18.5,14.5,11.2,8.8,7.0,5.6,4.6]·pf` 由大到小贪心布圆，空间哈希保证圆间 `R1+R2+0.35fs` 不相交，最多 48–210 圆；③ 按圆大小分配牡丹 / 雏菊 / 星花 / 五瓣花 / 风车叶团 / 浆果 / 卷叶 / 小花 / 蝴蝶；赭金约 12%，另有约 15% 花头填皮肤同源色 `TINTS`（暖粉 / 兰紫 / 长春花蓝紫，各取一种整朵单色；四角主花一朵金、对角一朵皮肤色）；`TINTS` 由 `cfg.colors.skin` 经 `facetLch` + `oklchToRgb` 生成；④ 每个图案严格限制在自身圆内（花环风车叶、深色花瓣遮罩叶根），互不堆叠；⑤ 圆外缝隙只补小星 / 小花 / 点彩（不与圆内图案重叠）；⑥ `uiPads = []`（角落提示文字均已移除，不再压暗任何区域）；无藤蔓花边线、无画出的椭圆轮廓 |
 
-### 2.7 `src/scene/scene.js` — 总调度（1495 行）
+### 2.7 `src/scene/scene.js` — 总调度（1498 行）
 
 **成员状态**
 
@@ -366,6 +366,7 @@ scripts/check.mjs → config.js + skeleton/index.js + skin/mesh.js + core/math.j
 | `dotScrX/Y` `dotDrawn` | 当前可见骨骼点的屏幕坐标（给触发门限用） |
 | `view` `s` `cx` `cy` `focal` `bobPx` | 视口与投影 |
 | `pointer` | `{x, y, inside}`，由 `main.js` 写入 |
+| `resize(view)` 相机 | `aspect≥0.9`（桌面 / 横屏）在 `cy` 上额外加 `navDrop = view.h * 0.02`（让骷髅与顶部导航留出间距）；竖屏不加，保持隐形椭圆顶在屏幕上沿之上；`gardenEllipse` 随新 `cy` 生成 |
 | `baseYaw/basePitch` `followYaw/followPitch` `yaw/pitch` `breathe` `bobPx` | 相机姿态：`yaw = baseYaw + 待机 + 跟随`，`pitch = clamp(basePitch + 待机 + 跟随, ±0.45)` |
 | `tattooMap` | `{ faceToTattoo, faceUV, tattooFaces }`（`buildTattooMap`） |
 | `active` `activeAlpha` `activePop` `fading[]` `hoverFaceId` | 当前组 `{kind:'face'|'tattoo', id, faces, age, resumeAlpha?}`、淡入进度、弹出缩放、正在淡出的旧组、上一帧光标下的面 |
@@ -437,21 +438,21 @@ scripts/check.mjs → config.js + skeleton/index.js + skin/mesh.js + core/math.j
 4. 剪裁叠皮肤颗粒（`alpha·grain·(0.7+0.3·tone)`）；内缘高光 `edge·(0.45+0.8·tone)`、`lineWidth 1.45+0.3·tone`。
 5. 纹身组再对可见面调用 `paintFaceInk()`（先铺完全部肉色底，再逐面裁剪贴墨稿 → 墨稿跨面连续）。
 
-### 2.8 `src/main.js`（690 行）
+### 2.8 `src/main.js`（714 行）
 
-- 启动：取 `#stage` `#hint` `#tattooTag` `#detail` `#debug` 等；建 `TattooScene`（`onSkinChange` 同步 `.is-skin/.is-tattoo`、提示与底部纹身标签）；`setCalm`；建皮肤颗粒 pattern；`preloadTattooArt()` 预加载三张墨稿 PNG。
+- 启动：取 `#stage` `#navAbout` `#navWork` `#about` `#detail` `#debug` 等；建 `TattooScene`（`onSkinChange` 只同步 `.is-skin/.is-tattoo` 与 `body.is-tattoo`）；`setCalm`；建皮肤颗粒 pattern；`preloadTattooArt()` 预加载三张墨稿 PNG；`resize()` 里额外写 CSS 变量：`--skull-center-x = scene.gardenEllipse.cx`（Aqua 对齐骷髅中轴）、`--nav-about-x` / `--nav-work-x`（用椭圆与屏幕上边缘交点求中点：`half = rx·√(1−(cy/ry)²)`，`sideOffset = max(half/2, 76)`；椭圆顶在屏幕内时改用导航高度处的椭圆半宽）；
 - `resize()`：`dpr = min(2, devicePixelRatio)`；canvas 物理尺寸 ×dpr；`ctx.setTransform`；`scene.resize(view)`。
 - 指针（重写）：`pointerdown` 记录起点并 capture、显示皮肤；`pointermove` 移动超过 6px 进入 `dragging` → 暂停悬停显形并 `scene.rotateBy(dx,dy)`；否则继续悬停；`pointerup` 若没拖动 → `clickHandler()`（取 `getActiveTattoo() || tattooUnderPointer()` 打开详情），触屏抬手清指针、鼠标恢复悬停；`pointercancel/pointerleave/blur` 清理；鼠标只响应左键。
 - 键盘：← / → / ↑ / ↓ 调 `scene.rotateBy`；Esc 关闭详情；详情层打开时忽略方向键。
-- 提示：文案按 `(hover: none)` 切换（同时提示可拖动转身）；`calm` 0.35s 出现，否则 `intro.hintDelay`；首次显形隐藏；16s 自动消失。右下角常驻 `#turnHint`（摸到纹身时隐藏）。
+- 主页导航 / About 层（ToBeRevised 微调）：底部 `#hint` / `#turnHint` / `#tattooTag` 提示与点击 CTA 全部移除；`openAbout()` 显示 `#about`（`body.is-about` + rAF `is-open`，焦点到关闭按钮、清指针、`navAbout` 设 `aria-expanded=true` / `aria-current=page`），`closeAbout()` 380ms 后 hidden；`navAbout` 点击切换，`navWork` 点击关闭 About 回主页面并移除指针悬停，`#about [data-about-close]` / Esc 关闭；`openTattooDetail` 若 About 开着先关；About 打开时方向键不再转动骷髅；导航按钮为真 `<button>`，中间 Aqua 为不可点击 `<span>`。
 - 详情层（Task 第三步）：`drawDetailArt(tattoo)` 清空 `#detailArt` 透明画布后只画墨稿（不再填渐变 / 颗粒，背景直接透出纹身卡的粉紫渐变）；`openTattooDetail(tattoo)` 从 `getWork(tattoo.workKey)` 取作品，填左上纹身卡（编号 / 英文名顶部行已移除，只填名称 / 一句话 / 位置 / 图案）与右栏作品介绍（DOM 逐段 `textContent` 防注入），切 `is-pending`、重置右栏滚动、`buildMediaShow(work)` 重建左下影像相册、加 `is-open` / `body.is-detail`、`scene.setDetailOpen(true, tattoo.id)`、在 rAF 里 `startMediaShow()` 启动首张；`closeTattooDetail()` 先 `stopMediaShow()` 清计时器并暂停视频，再移除 `is-open` / `body.is-detail`、`scene.setDetailOpen(false)`，500ms 后 `hidden`；点 `[data-close]`（桌面背景 / 右栏 × / 返回）或 Esc 关闭。
 - 作品影像回忆相册（Task 第三步第 2 条）：`IMAGE_SLIDE_MS=4800`；`buildMediaShow(work)` 按 `work.media` 生成 `.mediaSlide`（image 或 video+poster）与圆点；`startMediaShow()` 激活第 1 张并 `activateMediaSlide(0)`；`activateMediaSlide(i)` 图片 `scheduleAuto(4800)`，视频懒加载 `video.src`、静音播放（`muted/playsinline`）、按 `item.startAt` 先 seek 再播（PV 跳过片头黑场 18s）、监听 `ended → goToMedia(+1)`、`error` 跳过、`loadedmetadata` 设 `duration+3.2s` 安全超时、播放被拒后退回 6s 自动翻页；`goToMedia(target, dir)` 旧页加 `.is-leaving-left/right`、新页用无过渡先放外侧再 `.is-active`（CSS 过渡 0.58s 左/右滑），600ms 后解锁；`onMediaVideoEnded/Error`、`updateMediaUI()`（只更新左下进度圆点 active / aria-selected 与 `has-video` / `is-single`）；手动翻页：`mediaCard` 上 `wheel`（passive:false，累计 ≥16、560ms 防抖、preventDefault）、圆点 `[data-media-dot]`、`mediaViewport` 聚焦时 ←/→、触屏 pointer 左右滑（38px）；空 media 时 `mediaCard.is-empty` 显示无文字图片图标占位。调试可看 `window.__mediaState`。
 - 主循环：`dt = clamp(…, 0.001, 0.05)`；`scene.update` + `scene.draw`；`?debug` 每 12 帧更新；暴露 `window.__scene` / `__CONFIG` / `__TATTOOS` / `__openTattooDetail`。
 
-### 2.9 `src/style.css`（994 行）
+### 2.9 `src/style.css`（952 行）
 
-- 原有：舞台全屏、`touch-action:none`；`.is-skin` 隐藏系统光标；左上字标；底部提示；`#debug`；560px 以下缩小；`prefers-reduced-motion` 关动画。
-- 新增：`.is-skin.is-tattoo` 显示 pointer；`#tattooTag` 底部纹身标签（毛玻璃、`is-on` 淡入）；`#turnHint` 右下角「拖动 · 转身」小提示（纹身激活时隐藏）；**第二层级 `.detail`**（按 `排版参考3.png`）：`--paper #d5d4d0` / `--ink #141414`；中心保留主页面背景（`detail__backdrop` 极淡、点击关闭）；左侧 `.detail__left`（宽 31vw，min 330 / max 640，`pointer-events:none`，上下 `space-between`，整体左滑入）内两张直角浮动卡，底色统一为墨稿画布同款粉紫渐变加透明 + `backdrop-blur`：上方 `.tattooCard` 右上角固定（宽度 `calc(100% * 2 / 3)` 右对齐、左边缘右收 1/3；高度同步紧凑至约 2/3，1440×900 约 255×240；去掉顶部 `.tattooCard__head`，墨稿区无边框 / 背景 / 阴影，透明 canvas 只画墨迹透出卡片粉紫透明渐变 + `backdrop-blur`，`tattooCard__art` 放大到 `clamp(108px,14.5vh,138px)`、标题/行/元信息收紧）与下方 `.mediaCard`（保持 383/293 比例大小位置，底色与右栏统一 `var(--paper)`，padding 0 + `.mediaCard__viewport` `inset:4px` 窄纸色边框、`.mediaSlide` 绝对叠放，`.is-active` / `.is-leaving-left/right` 滑出过渡 0.58s，媒体 `object-fit:contain` 不裁剪可留黑边；只保留左下角 `.mediaCard__dots` 白色进度圆点，无任何文字 / 箭头 / 声音按钮；`.is-empty` 显示无文字图标）；右侧 `.workPanel` 整栏贴右满高浅灰（31vw，min330/max640，内部滚动）；`body.is-detail` 隐藏首页提示 / 标签等 UI（主页左上 `#brand` 已移除）；`≤1180px` 左栏 32vw；`≤900px` 变为整页浅色上下堆叠滚动（`.detail__left` static 纵向、双卡满宽、`.tattooCard` 恢复 `width:auto` 与舒展字号、关闭按钮 fixed 右上）。
+- 原有：舞台全屏、`touch-action:none`；`.is-skin` 隐藏系统光标；`#debug`；560px 以下缩小；`prefers-reduced-motion` 关动画。
+- 新增：`.is-skin.is-tattoo` 显示 pointer；顶部 `#siteNav`（fixed 顶部，三个绝对定位元素各自 `left` + `translateX(-50%)`：Aqua 用 `--skull-center-x` 对齐骷髅中轴，About Me / Work 用 `--nav-about-x` / `--nav-work-x` 放在 Aqua 与椭圆-屏幕上边缘交点的中点；按钮 hover/focus 变色，`body.is-detail` 隐藏，`pointer-events:none` 容器 + 按钮 `auto`；≤560px 时 `top: clamp(14px, 4.4vh, 42px)` 落入椭圆暗区）；`.about` 层（`z-index:15` 在导航下方，backdrop 模糊压暗、浅灰直角面板、淡入上浮、关闭按钮）；**第二层级 `.detail`**（按 `排版参考3.png`）：`--paper #d5d4d0` / `--ink #141414`；中心保留主页面背景（`detail__backdrop` 极淡、点击关闭）；左侧 `.detail__left`（宽 31vw，min 330 / max 640，`pointer-events:none`，上下 `space-between`，整体左滑入）内两张直角浮动卡，底色统一为墨稿画布同款粉紫渐变加透明 + `backdrop-blur`：上方 `.tattooCard` 右上角固定（宽度 `calc(100% * 2 / 3)` 右对齐、左边缘右收 1/3；高度同步紧凑至约 2/3，1440×900 约 255×240；去掉顶部 `.tattooCard__head`，墨稿区无边框 / 背景 / 阴影，透明 canvas 只画墨迹透出卡片粉紫透明渐变 + `backdrop-blur`，`tattooCard__art` 放大到 `clamp(108px,14.5vh,138px)`、标题/行/元信息收紧）与下方 `.mediaCard`（保持 383/293 比例大小位置，底色与右栏统一 `var(--paper)`，padding 0 + `.mediaCard__viewport` `inset:4px` 窄纸色边框、`.mediaSlide` 绝对叠放，`.is-active` / `.is-leaving-left/right` 滑出过渡 0.58s，媒体 `object-fit:contain` 不裁剪可留黑边；只保留左下角 `.mediaCard__dots` 白色进度圆点，无任何文字 / 箭头 / 声音按钮；`.is-empty` 显示无文字图标）；右侧 `.workPanel` 整栏贴右满高浅灰（31vw，min330/max640，内部滚动）；`body.is-detail` 隐藏首页提示 / 标签等 UI（主页左上 `#brand` 已移除）；`≤1180px` 左栏 32vw；`≤900px` 变为整页浅色上下堆叠滚动（`.detail__left` static 纵向、双卡满宽、`.tattooCard` 恢复 `width:auto` 与舒展字号、关闭按钮 fixed 右上）。
 
 ### 2.10 `scripts/check.mjs`（359 行）
 
@@ -674,8 +675,8 @@ peace / rock：
 | 作品介绍（右栏） | `src/content/works.js` 的 `WORKS`（category / title / year / type / roles / paragraphs）与 `works` 映射 `tattoos.js workKey`；DOM 在 `#detail .workPanel` |
 | 左下影像回忆相册 | `works.js` 各作品 `media` 数组（type / src / poster / caption / startAt）；素材在 `public/media/flutter/`；自动间隔 `main.js IMAGE_SLIDE_MS`；样式 `style.css` `.mediaCard*` / `.mediaSlide*`；调试 `window.__mediaState` |
 | 第二层级布局 / 配色 | `style.css` `.detail` / `.detail__left` / `.tattooCard*` / `.mediaCard*` / `.workPanel*`（`--paper` / `--ink`、浮动双卡位置尺寸、影像框 16/10、900px 断点堆叠）、`index.html #detail` |
-| 纹身标签样式 | `style.css` `#tattooTag`、`#turnHint` |
-| 提示（字标已移除） | `index.html`、`style.css`（`#hint`；`#brand` DOM 已删除，相关旧 CSS 保留未用）、`main.js` `setupHintText` |
+| 顶部导航 / About 层 | `index.html` `#siteNav` / `#about`；`style.css` `#siteNav` / `.siteNav__*` / `.about*`；`main.js` `openAbout / closeAbout`、`--skull-center-x`；`--skull-center-x` 由 `resize()` 从 `scene.cx` 写入 |
+| 底部 / 角落提示（已全部移除） | `#brand` / `#hint` / `#turnHint` / `#tattooTag` 的 DOM、JS 与 CSS 均已删除；主页仅保留顶部导航 |
 
 ---
 
@@ -750,6 +751,10 @@ __CONFIG.dots.radius = 0.006             // 运行时调参
   `draw()` 始终画 `drawDots`，仅在 `detailMix>0.001` 时于骷髅身上原位叠加 `drawDetailSkin()`（`paintFaceBase` 质感 + 墨稿），
   0.34s 淡入淡出；关闭后恢复第一层级悬停显形；`check.mjs` 校验核心 / 第一圈 / 第二圈无重叠、数量正确。第一层级改动须回归验证
   悬停皮肤、鼠标跟随、拖动转身、手势动画与详情关闭后的悬停。
+- **微调第 1、2 条（去底部提示 + 顶部导航）已完成**：
+  主页左上字标、右下「拖动 · 转身」、底部操作提示、纹身悬停标签与点击 CTA 全部删除（DOM / JS / CSS 清理，`secretGarden.uiPads=[]` 不再压暗角落）；
+  主页中间上方椭圆区域内新增 `About Me · Aqua · Work` 导航：居中于骷髅中轴 `--skull-center-x`，Aqua 为不可点击 `<span>`，About Me / Work 为可点击 `<button>`；
+  About Me 打开右栏同风格占位层（Esc / 背景 / × / 再点 About Me 关闭），Work 关闭 About 回主页面；打开纹身详情时导航隐藏。后续微调：桌面 / 横屏骷髅下移 `2vh` 与导航留距；About Me / Work 横向放到 Aqua 与椭圆-屏幕上边缘交点的中点（`sideOffset = max(half/2, 76px)`），Aqua 始终对齐 `scene.cx`；竖屏导航略下移到椭圆暗区内。
 - **ToBeRevised 第三步第 2 条（第二层级新排版 + 作品影像回忆相册）已完成**：
   按 `第二层级排版参考/排版参考3.png`：左侧改为上下两张浮动浅灰卡（上纹身介绍、下作品影像），右侧整栏作品介绍，中间露出主页面背景；左下回忆相册每次只显示一张图/视频，自动或手动时旧页左滑出、新页右滑入并无缝循环；
   图片 4.8s 自动翻页，视频静音自动播放（`playsinline`）并在 `ended` 后左滑到下一张，PV `startAt:18` 跳过片头黑场，带 `duration+3.2s` 安全超时 / 播放失败回退；支持悬停滚轮翻页（`wheel` preventDefault + 防抖）、左下进度圆点、触屏左右滑与 ←/→ 键；视频默认静音；Flutter 的 5 图 + 2 视频由 `ref-tattoo/蜉蝣照片&视频` 压缩转码进 `public/media/flutter/`（约 18MB），其余作品显示占位；关闭详情时全部视频暂停；`check.mjs` 校验作品影像配置与文件存在。
