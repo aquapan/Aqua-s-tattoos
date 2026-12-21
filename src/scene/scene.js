@@ -26,6 +26,7 @@ import { FINGER_BONES, HAND_ORIGIN } from '../skeleton/arms.js';
 import { TATTOOS, buildTattooMap, buildTattooNeighbors } from '../content/tattoos.js';
 import { getTattooArt } from '../content/tattooArt.js';
 import { computeGardenEllipse } from './secretGarden.js';
+import { computeEyeLayout, drawEyes, eyeAtPoint } from './eyes.js';
 import {
   makeBackdrop,
   makeDust,
@@ -82,6 +83,7 @@ export class TattooScene {
     this.cfg = options.config || CONFIG;
     this.calm = false; // reduced-motion / ?static：停掉待机动画与开场波
     this.onSkinChange = options.onSkinChange || null; // (skinOn, tattooId|null)
+    this.onEyeChange = options.onEyeChange || null; // (eyesVisible:boolean)
 
     // 状态（与几何无关的先初始化）
     this.time = 0;
@@ -128,6 +130,12 @@ export class TattooScene {
     this.hoverFaceId = -1;
     this.lastSkinOn = false;
     this.lastTattooId = null;
+
+    // 第五步：眼眶幽灵眼睛（悬停淡入 / 眼睛区域不显示皮肤 / 点击进入 About Me）
+    this.eyeLayout = [];
+    this.eyeHover = false;
+    this.eyeAlpha = 0;
+    this.lastEyeHover = false;
     this.detailOpen = false; // 第二层级：背景从骷髅点阵切到纹身局部皮肤层
     this.detailMix = 0; // 0 = 骷髅点阵，1 = 该纹身 + 相邻一圈三角面（带过渡）
     this.detailTattooId = null; // 当前详情对应的纹身下标
@@ -270,6 +278,12 @@ export class TattooScene {
     this.hoverFaceId = -1;
     this.lastSkinOn = false;
     this.lastTattooId = null;
+
+    // 第五步：眼眶幽灵眼睛（悬停淡入 / 眼睛区域不显示皮肤 / 点击进入 About Me）
+    this.eyeLayout = [];
+    this.eyeHover = false;
+    this.eyeAlpha = 0;
+    this.lastEyeHover = false;
     this.stats = { drawn: 0, front: 0, gate: false, minDotDist: 0 };
     if (wasSkin && this.onSkinChange) this.onSkinChange(false, null);
   }
@@ -999,32 +1013,45 @@ export class TattooScene {
     let minDist = 0;
     let hitFace = -1;
 
-    if (ptr.inside) {
-      const g = this.isOverSkeleton();
-      gate = g.ok;
-      minDist = g.dist;
+    // 眼眶眼睛：悬停淡入；指针落在眼睛命中区时不再显示皮肤
+    const eyeHit = ptr.inside ? eyeAtPoint(this, ptr.x, ptr.y) : null;
+    this.setEyeHover(!!eyeHit);
+    const eyeTarget = eyeHit ? 1 : 0;
+    this.eyeAlpha += (eyeTarget - this.eyeAlpha) * (1 - Math.exp(-dt / 0.1));
+    if (Math.abs(eyeTarget - this.eyeAlpha) < 0.002) this.eyeAlpha = eyeTarget;
 
-      // 先看上一帧悬停的面是否还在鼠标下（防抖）
-      if (this.hoverFaceId >= 0) {
-        const f = faces[this.hoverFaceId];
-        if (
-          this.faceFront[f.id] &&
-          pointInTri(ptr.x, ptr.y, scrX[f.a], scrY[f.a], scrX[f.b], scrY[f.b], scrX[f.c], scrY[f.c])
-        ) {
-          hitFace = f.id;
-        }
-      }
-      if (gate) {
-        if (hitFace < 0) hitFace = this.pickFace(ptr.x, ptr.y);
+    if (ptr.inside) {
+      if (eyeHit) {
+        this.hoverFaceId = -1;
+        gate = false;
+        minDist = 0;
       } else {
-        // 骨骼门限之外：带纹身的皮肤面仍然可以被直接指到（纹身区域整片可见）
-        if (hitFace >= 0 && map.faceToTattoo[hitFace] < 0) hitFace = -1;
-        if (hitFace < 0) {
-          const cand = this.pickFace(ptr.x, ptr.y);
-          if (cand >= 0 && map.faceToTattoo[cand] >= 0) hitFace = cand;
+        const g = this.isOverSkeleton();
+        gate = g.ok;
+        minDist = g.dist;
+
+        // 先看上一帧悬停的面是否还在鼠标下（防抖）
+        if (this.hoverFaceId >= 0) {
+          const f = faces[this.hoverFaceId];
+          if (
+            this.faceFront[f.id] &&
+            pointInTri(ptr.x, ptr.y, scrX[f.a], scrY[f.a], scrX[f.b], scrY[f.b], scrX[f.c], scrY[f.c])
+          ) {
+            hitFace = f.id;
+          }
         }
+        if (gate) {
+          if (hitFace < 0) hitFace = this.pickFace(ptr.x, ptr.y);
+        } else {
+          // 骨骼门限之外：带纹身的皮肤面仍然可以被直接指到（纹身区域整片可见）
+          if (hitFace >= 0 && map.faceToTattoo[hitFace] < 0) hitFace = -1;
+          if (hitFace < 0) {
+            const cand = this.pickFace(ptr.x, ptr.y);
+            if (cand >= 0 && map.faceToTattoo[cand] >= 0) hitFace = cand;
+          }
+        }
+        this.hoverFaceId = hitFace;
       }
-      this.hoverFaceId = hitFace;
     } else {
       this.hoverFaceId = -1;
     }
@@ -1358,6 +1385,20 @@ export class TattooScene {
     ctx.restore();
   }
 
+  /** 眼睛悬停状态变化（供 main.js 切光标） */
+  setEyeHover(on) {
+    if (this.lastEyeHover === on) return;
+    this.lastEyeHover = on;
+    this.eyeHover = on;
+    if (this.onEyeChange) this.onEyeChange(on);
+  }
+
+  /** 当前指针是否停在眼眶眼睛上（点击进入 About Me 用） */
+  eyeUnderPointer() {
+    if (!this.pointer.inside) return false;
+    return !!eyeAtPoint(this, this.pointer.x, this.pointer.y);
+  }
+
   /** 当前激活的纹身（供点击进入详情用） */
   getActiveTattoo() {
     if (this.active && this.active.kind === 'tattoo' && this.activeAlpha > 0.3) {
@@ -1439,6 +1480,7 @@ export class TattooScene {
     const { w, h } = this.view;
 
     this.projectMesh();
+    this.eyeLayout = computeEyeLayout(this);
 
     // 背景
     if (this.backdrop) {
@@ -1474,6 +1516,12 @@ export class TattooScene {
       if (this.active && this.activeAlpha > 0.004) {
         this.drawGroup(ctx, this.active, this.activeAlpha, this.activePop);
       }
+      // 眼眶里的幽灵眼睛画在点阵与皮肤之上（悬停淡入）
+      drawEyes(ctx, this);
+    } else {
+      // 第二层级打开：眼睛不再显示、悬停状态复位
+      this.setEyeHover(false);
+      if (this.eyeAlpha > 0) this.eyeAlpha = Math.max(0, this.eyeAlpha - this.dt / 0.18);
     }
   }
 

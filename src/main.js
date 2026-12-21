@@ -44,6 +44,9 @@ const scene = new TattooScene({
     canvas.classList.toggle('is-tattoo', onTattoo);
     document.body.classList.toggle('is-tattoo', onTattoo);
   },
+  onEyeChange: (on) => {
+    canvas.classList.toggle('is-eye', on);
+  },
 });
 scene.setCalm(calmFromPrefs());
 scene.grainPattern = makeSkinGrainPattern(ctx, CONFIG);
@@ -618,6 +621,11 @@ detailEl.addEventListener('click', (e) => {
 });
 
 clickHandler = () => {
+  // 第五步：点击眼眶里的幽灵眼睛 → 进入 About Me
+  if (scene.eyeUnderPointer()) {
+    openAbout();
+    return;
+  }
   const tattoo = scene.getActiveTattoo() || scene.tattooUnderPointer();
   if (tattoo) openTattooDetail(tattoo);
 };

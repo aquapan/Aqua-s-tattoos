@@ -101,25 +101,29 @@ body {
   font-weight: 400;
   letter-spacing: 0.16em;
   line-height: 1.2;
-  color: rgba(240, 236, 227, 0.62);
+  color: rgba(240, 236, 227, 0.72);
   cursor: pointer;
-  transition: color 0.22s ease, opacity 0.22s ease;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(240, 236, 227, 0.42);
+  transition: color 0.22s ease, opacity 0.22s ease, text-decoration-color 0.22s ease;
 }
 
 .siteNav__item:hover {
   color: rgba(240, 236, 227, 0.98);
+  text-decoration-color: rgba(240, 236, 227, 0.92);
 }
 
 .siteNav__item:focus-visible {
   color: rgba(240, 236, 227, 0.98);
   outline: none;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(240, 236, 227, 0.98);
 }
 
 .siteNav__item[aria-current='page'] {
-  color: rgba(240, 236, 227, 0.94);
+  color: rgba(240, 236, 227, 0.95);
+  text-decoration-color: rgba(240, 236, 227, 0.72);
 }
 
 .siteNav__brand {
@@ -241,6 +245,10 @@ body.is-detail #siteNav {
 }
 
 #stage.is-skin.is-tattoo {
+  cursor: pointer;
+}
+
+#stage.is-eye {
   cursor: pointer;
 }
 

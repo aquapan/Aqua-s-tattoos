@@ -111,12 +111,22 @@ npm run check      # 纯 Node 自检（不依赖浏览器）
 - 去掉主页左上角的「周小攀 / PORTFOLIO · TATTOO」字标；右下角「拖动 · 转身」、底部「把光标放在骨架上…」提示、纹身悬停标签与「点击查看作品 →」点击提示全部移除（对应 DOM / JS / CSS 一并清理）。
 - 秘密花园不再保留任何 UI 压暗安全区（`uiPads = []`），椭圆外四角花团完整铺满。
 - 主页中间上方（椭圆区域内）新增顶部导航，从左到右依次为 **About Me**、**Aqua**、**Work**（11px 细字、字距 0.16em，白色系）：
-  - **Aqua** 固定对齐骷髅中轴 `--skull-center-x = scene.cx`，是 `<span>` 不可点击（`pointer-events:none`、无 tabindex、无监听）；
+  - **Aqua** 固定对齐骷髅中轴 `--skull-center-x = scene.cx`，是 `<span>` 不可点击（`pointer-events:none`、无 tabindex、无监听）；**About Me / Work 常驻下划线**（`text-decoration: underline; text-underline-offset: 4px`，hover / 当前页下划线更亮）提示可点击；
   - **About Me** 位于 Aqua 与「隐形椭圆 × 屏幕上边缘」左侧交点的中点，**Work** 对称位于右侧中点（`resize()` 用椭圆方程 `half = rx·√(1−(cy/ry)²)` 求出交点，横向偏移 `sideOffset = max(half/2, 76px)`；1440×900 下侧偏移约 247px，横屏 844×390 约 76px，竖屏椭圆顶在屏幕内时退化为导航高度处椭圆半宽并保底 76px）；
   - 竖屏（≤560px）导航整体略下移到 `clamp(14px, 4.4vh, 42px)`，整组落在椭圆内暗区、避开顶部花团；
   - 骷髅整体略下移一点点与导航留出呼吸间距：`scene.resize()` 对 `aspect ≥ 0.9`（桌面 / 横屏）加 `navDrop = 2vh`，竖屏顶部空间充足不下移（同时保持隐形椭圆顶在屏幕上沿之上）；
   - **About Me** 与 **Work** 是可点击 `<button>`：About Me 打开同风格的「About Me」占位层（当前标题 Aqua + 「内容整理中，稍后补充」，支持右上角 ×、点击背景、Esc 关闭或再点 About Me 收起，等后续补正式文案）；Work 关闭 About 层回到骷髅作品主页面；
   - 打开纹身详情时顶部导航自动隐藏，关闭后恢复；About 层打开时阻止方向键转身，关闭后恢复。
+
+## 第五步 About Me 入口：眼眶幽灵眼睛（Task 第五步）
+
+- 参考 `ref-tattoo/ref/眼睛/眼睛1.jpg`（发光眼球 + 白色气泡 + 星芒）与 `眼睛3.jpg`（青色放射花瓣虹膜 + 黑色瞳孔），用 Canvas 2D **程序化绘制**一双幽灵眼睛（`src/scene/eyes.js`），不依赖外部图片：
+  - 青色到亮白径向虹膜底 + 10 片缓慢旋转的放射花瓣 + 中心黑色瞳孔（轻微跟随光标视线）+ 下半圈白色发光弧 + 6 颗白色高光气泡 + 18 颗闪烁星芒 + 眼球外缘青色柔光晕；
+  - 两眼位置按 `skeleton/skull.js` 的 `ORBIT`（x=±0.067, y=0.826, z=0.146，rx=0.0405, ry=0.0335）投影，完整跟随骷髅的转身 / 俯仰 / 呼吸 / 歪头手势，近大远小（yaw 时横向透视收缩）；
+  - 只从正面触发（`frontness = cosY·cosP > 0.18`），转到背面或侧后方不显示；
+- **悬停显示**：鼠标移至左眼眶或右眼眶（命中椭圆为眼球 1.18 倍，稍宽容）时眼睛约 0.18s 淡入（`eyeAlpha`），移开约 0.2s 淡出；悬停眼睛时**不显示皮肤三角面**（`updateSelection` 直接跳过皮肤命中，`is-skin` 关闭，指针变成 `pointer`）；眼睛绘制在点阵骷髅与皮肤之上，填在眼窝内；
+- **点击进入 About Me**：`main.js clickHandler` 优先判断 `scene.eyeUnderPointer()`，命中则 `openAbout()` 打开 About Me 层（不再落到皮肤 / 纹身点击）；触屏轻点眼眶同样可进入；打开纹身详情时眼睛隐藏且悬停复位；
+- 实现文件：`src/scene/eyes.js`（`computeEyeLayout` / `eyeAtPoint` / `drawEyes`）、`scene.js`（`eyeLayout` / `eyeAlpha` / `eyeHover` / `eyeUnderPointer` / `onEyeChange` / `drawEyes` 调用）、`main.js`（`onEyeChange` 切 `#stage.is-eye`、`clickHandler` 优先眼睛）、`style.css`（`#stage.is-eye { cursor: pointer; }`）。
 
 ## 这一版改了什么（ToBeRevised 第 1 条：从可爱风 → 写实）
 
@@ -423,6 +433,7 @@ src/skeleton/         写实点阵骷髅（含背面）：头骨+牙列+下颌 /
 src/skin/mesh.js      3D 皮肤三角网格（头、颈、躯干、双臂、手掌、五指）
 src/scene/scene.js    相机 / 转身 / 投影 / 点阵绘制 / 命中挑选 / 皮肤与纹身绘制 / 每 10 秒招手·歪头动画
 src/scene/secretGarden.js 第一层级秘密花园：隐形椭圆计算 + 椭圆外手绘线稿花叶/藤蔓/金花/蝴蝶
+src/scene/eyes.js      第五步眼眶幽灵眼睛：投影定位 + 程序化青色花瓣虹膜/瞳孔/气泡/星芒绘制
 src/scene/graphics.js 背景 / 秘密花园 / 颗粒 / 皮肤颗粒 pattern / 浮尘的预渲染
 src/content/tattoos.js    三个纹身的数据、位置 / UV 映射、命中分组、对应作品 workKey
 src/content/works.js      作品介绍文案 + 左下影像相册配置 media（Flutter 7 项 / 其余占位）
