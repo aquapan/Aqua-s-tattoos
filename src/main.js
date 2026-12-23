@@ -4,6 +4,7 @@ import { TattooScene } from './scene/scene.js';
 import { makeSkinGrainPattern } from './scene/graphics.js';
 import { TATTOOS } from './content/tattoos.js';
 import { getTattooArt, onTattooArtReady, preloadTattooArt } from './content/tattooArt.js';
+import { DetailReveal } from './scene/detailReveal.js';
 import { getWork } from './content/works.js';
 
 /**
@@ -28,6 +29,9 @@ const mediaCard = document.getElementById('detailMediaCard');
 const mediaViewport = document.getElementById('detailMediaViewport');
 const mediaSlidesEl = document.getElementById('detailMediaSlides');
 const mediaDotsEl = document.getElementById('detailMediaDots');
+const detailStage = detailEl.querySelector('.detail__stage');
+const detailRevealCanvas = document.getElementById('detailReveal');
+const detailReveal = detailRevealCanvas ? new DetailReveal(detailRevealCanvas) : null;
 
 const params = new URLSearchParams(location.search);
 const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -588,9 +592,96 @@ if (mediaViewport) {
   });
 }
 
+let detailOpenToken = 0;
+let detailMediaStarted = false;
+let detailRevealRunning = false;
+
+function clearDetailRevealClasses() {
+  detailEl.classList.remove('is-reveal-pending', 'is-reveal-forming', 'is-reveal-text');
+}
+
+function finishDetailRevealNow() {
+  if (!detailRevealRunning) return;
+  detailReveal?.cancel();
+  detailRevealRunning = false;
+  clearDetailRevealClasses();
+  detailEl.classList.add('is-open');
+  if (!detailEl.hidden && !detailMediaStarted) {
+    detailMediaStarted = true;
+    startMediaShow();
+  }
+  detailEl.querySelector('.workPanel__close')?.focus({ preventScroll: true });
+}
+
+function startDetailReveal(token) {
+  if (!detailReveal || !detailStage) return false;
+  const stageRect = detailStage.getBoundingClientRect();
+  if (stageRect.width < 10 || stageRect.height < 10) return false;
+  const specs = [
+    { key: 'tattoo', el: detailEl.querySelector('.tattooCard'), target: 'tattoo' },
+    { key: 'media', el: detailEl.querySelector('.mediaCard'), target: 'paper' },
+    { key: 'work', el: detailEl.querySelector('.workPanel'), target: 'paper' },
+  ];
+  const modules = [];
+  for (const s of specs) {
+    if (!s.el) continue;
+    const r = s.el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    modules.push({
+      key: s.key,
+      target: s.target,
+      rect: {
+        x: r.left - stageRect.left,
+        y: r.top - stageRect.top,
+        w: r.width,
+        h: r.height,
+      },
+    });
+  }
+  if (!modules.length) return false;
+  detailRevealRunning = true;
+  const ok = detailReveal.start({
+    width: stageRect.width,
+    height: stageRect.height,
+    modules,
+    onForming: () => {
+      if (token !== detailOpenToken) return;
+      detailEl.classList.add('is-reveal-forming');
+    },
+    onText: () => {
+      if (token !== detailOpenToken) return;
+      detailEl.classList.add('is-reveal-text');
+      if (!detailMediaStarted) {
+        detailMediaStarted = true;
+        startMediaShow();
+      }
+      detailEl.querySelector('.workPanel__close')?.focus({ preventScroll: true });
+    },
+    onDone: () => {
+      if (token !== detailOpenToken) return;
+      detailRevealRunning = false;
+      clearDetailRevealClasses();
+      if (!detailMediaStarted) {
+        detailMediaStarted = true;
+        startMediaShow();
+      }
+    },
+  });
+  if (!ok) {
+    detailRevealRunning = false;
+    clearDetailRevealClasses();
+  }
+  return ok;
+}
+
 function openTattooDetail(tattoo) {
   if (aboutEl && !aboutEl.hidden) closeAbout();
   clearTimeout(detailCloseTimer);
+  detailReveal?.cancel();
+  detailRevealRunning = false;
+  clearDetailRevealClasses();
+  const token = ++detailOpenToken;
+  detailMediaStarted = false;
   const work = getWork(tattoo.workKey);
   // 左栏：纹身相关
   document.getElementById('detailTitle').textContent = tattoo.name;
@@ -616,20 +707,33 @@ function openTattooDetail(tattoo) {
   buildMediaShow(work);
   const workScroll = document.getElementById('detailWorkScroll');
   if (workScroll) workScroll.scrollTop = 0;
+  const wantsReveal = !calmFromPrefs() && !!detailReveal && !!detailStage;
+  if (wantsReveal) detailEl.classList.add('is-reveal-pending');
   detailEl.hidden = false;
   document.body.classList.add('is-detail');
   scene.setDetailOpen(true, tattoo.id);
-  requestAnimationFrame(() => {
-    detailEl.classList.add('is-open');
-    startMediaShow();
-  });
   scene.setPointer(-1e5, -1e5, false);
-  detailEl.querySelector('.workPanel__close')?.focus({ preventScroll: true });
+  requestAnimationFrame(() => {
+    if (token !== detailOpenToken) return;
+    detailEl.classList.add('is-open');
+    if (wantsReveal && startDetailReveal(token)) return;
+    clearDetailRevealClasses();
+    if (!detailMediaStarted) {
+      detailMediaStarted = true;
+      startMediaShow();
+    }
+    detailEl.querySelector('.workPanel__close')?.focus({ preventScroll: true });
+  });
 }
 
 function closeTattooDetail() {
   if (detailEl.hidden) return;
+  detailOpenToken++;
+  detailReveal?.cancel();
+  detailRevealRunning = false;
+  clearDetailRevealClasses();
   stopMediaShow();
+  detailMediaStarted = false;
   detailEl.classList.remove('is-open');
   document.body.classList.remove('is-detail');
   scene.setDetailOpen(false);
@@ -641,6 +745,10 @@ function closeTattooDetail() {
 
 detailEl.addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) closeTattooDetail();
+});
+
+window.addEventListener('resize', () => {
+  if (detailRevealRunning) finishDetailRevealNow();
 });
 
 clickHandler = () => {

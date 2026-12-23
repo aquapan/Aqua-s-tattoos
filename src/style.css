@@ -1,4 +1,39 @@
 /* ============================================================
+   字体：Space Grotesk（系统已安装；同时随项目打包，保证线上访客也能看到）
+   ============================================================ */
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('./assets/fonts/SpaceGrotesk-Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('./assets/fonts/SpaceGrotesk-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('./assets/fonts/SpaceGrotesk-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('./assets/fonts/SpaceGrotesk-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============================================================
    全局：黑底舞台，页面不滚动
    ============================================================ */
 :root {
@@ -7,8 +42,8 @@
   --bone-dim: rgba(240, 236, 227, 0.6);
   --flesh: #dc9f89;
   --flesh-dim: #c98a75;
-  --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei",
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Space Grotesk", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 * {
@@ -416,14 +451,15 @@ body.is-detail #siteNav {
 
 .tattooCard__meta > div {
   display: grid;
-  grid-template-columns: 30px 1fr;
-  gap: 6px;
+  grid-template-columns: max-content 1fr;
+  gap: 8px;
   align-items: baseline;
 }
 
 .tattooCard__meta dt {
   font-size: 7.5px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
   color: rgba(8, 5, 13, 0.78);
 }
 
@@ -844,8 +880,8 @@ body.is-detail #siteNav {
     gap: 4px;
   }
   .tattooCard__meta > div {
-    grid-template-columns: 36px 1fr;
-    gap: 8px;
+    grid-template-columns: max-content 1fr;
+    gap: 9px;
   }
   .tattooCard__meta dd {
     font-size: 11.5px;
@@ -916,7 +952,7 @@ body.is-detail #siteNav {
   z-index: 20;
   margin: 0;
   padding: 10px 13px;
-  font: 11px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font: 11px/1.6 var(--sans);
   letter-spacing: 0.02em;
   color: rgba(240, 236, 227, 0.62);
   background: rgba(8, 8, 8, 0.62);
@@ -960,5 +996,83 @@ body.is-detail #siteNav {
   .about__panel {
     transition: none;
   }
+  .detail__reveal {
+    display: none !important;
+  }
 }
 
+/* ---------- 第六步第 2 条：第二层级三角面转场 ---------- */
+.detail__reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.detail.is-reveal-pending .detail__reveal {
+  display: block;
+}
+
+/* 转场期间禁用原来的左右滑入，由三角面 canvas 接管出现过程 */
+.detail.is-reveal-pending .detail__stage,
+.detail.is-reveal-pending .detail__left {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.detail.is-reveal-pending .tattooCard,
+.detail.is-reveal-pending .mediaCard,
+.detail.is-reveal-pending .workPanel {
+  opacity: 0;
+  transform: none;
+  transition: none;
+  pointer-events: none;
+}
+
+.detail.is-reveal-pending.is-reveal-forming .tattooCard,
+.detail.is-reveal-pending.is-reveal-forming .mediaCard,
+.detail.is-reveal-pending.is-reveal-forming .workPanel {
+  opacity: 1;
+  transition: opacity 0.32s ease;
+}
+
+/* 文字 / 图片在模块成形后渐显 */
+.detail.is-reveal-pending .tattooCard__art,
+.detail.is-reveal-pending .tattooCard__body,
+.detail.is-reveal-pending .mediaCard__viewport,
+.detail.is-reveal-pending .workPanel__inner,
+.detail.is-reveal-pending .workPanel__close {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: none;
+}
+
+.detail.is-reveal-pending.is-reveal-text .tattooCard__art,
+.detail.is-reveal-pending.is-reveal-text .tattooCard__body,
+.detail.is-reveal-pending.is-reveal-text .mediaCard__viewport,
+.detail.is-reveal-pending.is-reveal-text .workPanel__inner,
+.detail.is-reveal-pending.is-reveal-text .workPanel__close {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.5s ease, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.detail.is-reveal-pending.is-reveal-text .tattooCard__body {
+  transition-delay: 0.06s;
+}
+
+.detail.is-reveal-pending.is-reveal-text .mediaCard__viewport {
+  transition-delay: 0.1s;
+}
+
+.detail.is-reveal-pending.is-reveal-text .workPanel__inner {
+  transition-delay: 0.08s;
+}
+
+.detail.is-reveal-pending.is-reveal-text .workPanel__close {
+  transition-delay: 0.16s;
+}

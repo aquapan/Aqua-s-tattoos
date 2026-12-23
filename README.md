@@ -8,6 +8,8 @@
 
 工作目录：`D:/nike/sca/web/Landing-tattoo`
 
+字体：全站使用 **Space Grotesk**（`src/assets/fonts/` 内置 Light / Regular / Medium / Bold 四个字重，通过 `@font-face` 随构建打包；中文自动回退到系统中文黑体）。
+
 ## 运行
 
 ```bash
@@ -127,6 +129,26 @@ npm run check      # 纯 Node 自检（不依赖浏览器）
 - **悬停显示**：鼠标移至左眼眶或右眼眶（命中椭圆为眼球 1.18 倍，稍宽容）时眼睛约 0.18s 淡入（`eyeAlpha`），移开约 0.2s 淡出；悬停眼睛时**不显示皮肤三角面**（`updateSelection` 直接跳过皮肤命中，`is-skin` 关闭，指针变成 `pointer`）；眼睛绘制在点阵骷髅与皮肤之上，填在眼窝内；
 - **点击进入 About Me**：`main.js clickHandler` 优先判断 `scene.eyeUnderPointer()`，命中则 `openAbout()` 打开 About Me 层（不再落到皮肤 / 纹身点击）；触屏轻点眼眶同样可进入；打开纹身详情时眼睛隐藏且悬停复位；
 - 实现文件：`src/scene/eyes.js`（`computeEyeLayout` / `eyeAtPoint` / `drawEyes`）、`scene.js`（`eyeLayout` / `eyeAlpha` / `eyeHover` / `eyeUnderPointer` / `onEyeChange` / `drawEyes` 调用）、`main.js`（`onEyeChange` 切 `#stage.is-eye`、`clickHandler` 优先眼睛）、`style.css`（`#stage.is-eye { cursor: pointer; }`）。
+
+## Task 第六步：字体与第二层级转场（第六步第 1、2 条）
+
+### 1. 全站字体 Space Grotesk
+
+- 系统已安装 Space Grotesk；同时把 Light / Regular / Medium / Bold 四个字重（`SpaceGrotesk-*.otf`）内置到 `src/assets/fonts/`，`style.css` 用 `@font-face` 随 Vite 打包，保证线上访客没有安装字体也能正常显示。
+- `:root --sans` 首选 `"Space Grotesk"`，中文自动回退系统中文黑体；按钮继承 `inherit`，debug 面板也使用同一字体。
+
+### 2. 第一层级 → 第二层级三角面转场
+
+- 新增 `src/scene/detailReveal.js`（`DetailReveal` 类）与 `#detailReveal` canvas（位于 `.detail__stage` 内、z-index 6）。
+- 点击纹身打开详情时（`?static` / `prefers-reduced-motion` 跳过，保持即时无障碍显示）：
+  1. **三角形陆续出现**：以 `.tattooCard`、`.mediaCard`、`.workPanel` 的真实屏幕矩形为目标区域，在各自矩形内生成抖动网格三角形（共享顶点、无缝隙铺满、严格 `clip` 在模块矩形内形成完整轮廓）；
+     - 颜色取自与骷髅皮肤同源的 OKLCH 色板（`facetLch + oklchToRgb` 生成 8 色），深色细边；
+     - 三个板块错峰启动（tattoo 0.02s / media 0.12s / work 0.22s），每个三角形按「斜向扫过 + 随机」错峰弹出（0.54→1 倍缩放 + 淡入），约 1.14s 铺满所有模块；
+  2. **收边 + 颜色统一**：1.18s–1.60s 三角形描边淡出，填充色平滑过渡到模块自身底色——作品影像卡 / 作品介绍栏 → 纸色 `#d5d4d0`；纹身介绍卡 → 粉紫透明底的近似合成色渐变；同时 DOM 模块在 canvas 下方显现（`.is-reveal-forming`）；
+  3. **模块成形 + 文字渐显**：1.60s 起 canvas 在 0.32s 内淡出露出真实模块；1.64s 起（`.is-reveal-text`）纹身墨稿 / 文字、作品影像、作品介绍依次上浮淡入（约 0.5s，错峰延迟 0.06–0.16s），媒体相册此时启动；
+  4. 2.3s 结束清理 classes，恢复正常交互。
+- 原有 `.detail__left` / `.workPanel` 左右滑入在转场期间被 `.is-reveal-pending` 规则禁用，结束后无跳变；关闭详情 / Esc 中途取消动画并清理 canvas 与 classes；窗口 resize 时立即完成当前转场。
+- 窄屏 ≤900px 同样生效：canvas 覆盖整个滚动阶段高度，三个纵向堆叠模块依次出现三角面再化为纸色模块。
 
 ## 这一版改了什么（ToBeRevised 第 1 条：从可爱风 → 写实）
 
@@ -424,7 +446,7 @@ npm run check
 详细逐文件说明、公式与“我想改 X → 去哪”见 [CODE-MAP.md](./CODE-MAP.md)。
 
 ```
-index.html            画布 + 顶部导航（About Me / Aqua / Work）+ About 占位层 + 详情层 + 读屏说明
+index.html            画布 + 顶部导航（About Me / Aqua / Work）+ About 占位层 + 详情层 + 转场 canvas + 读屏说明
 src/main.js           启动、尺寸 / DPR、指针事件、顶部导航 / About 层、详情层与回忆相册、主循环
 src/style.css         黑底舞台、顶部导航、About 层、详情层（浮动双卡 / 回忆相册）、debug 面板
 src/config.js         全部可调参数
@@ -434,6 +456,7 @@ src/skin/mesh.js      3D 皮肤三角网格（头、颈、躯干、双臂、手�
 src/scene/scene.js    相机 / 转身 / 投影 / 点阵绘制 / 命中挑选 / 皮肤与纹身绘制 / 每 10 秒招手·歪头动画
 src/scene/secretGarden.js 第一层级秘密花园：隐形椭圆计算 + 椭圆外手绘线稿花叶/藤蔓/金花/蝴蝶
 src/scene/eyes.js      第五步眼眶幽灵眼睛：投影定位 + 程序化青色花瓣虹膜/瞳孔/气泡/星芒绘制
+src/scene/detailReveal.js 第六步第 2 条：进入第二层级的三角面转场（皮肤色三角铺满 → 收边统一 → 模块与文字渐显）
 src/scene/graphics.js 背景 / 秘密花园 / 颗粒 / 皮肤颗粒 pattern / 浮尘的预渲染
 src/content/tattoos.js    三个纹身的数据、位置 / UV 映射、命中分组、对应作品 workKey
 src/content/works.js      作品介绍文案 + 左下影像相册配置 media（Flutter 7 项 / 其余占位）
