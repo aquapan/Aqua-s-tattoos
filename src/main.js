@@ -92,7 +92,7 @@ function resize() {
       const dy = (navLine - ellipse.cy) / ellipse.ry;
       half = ellipse.rx * Math.sqrt(Math.max(0, 1 - dy * dy));
     }
-    sideOffset = Math.max(half / 2, 76);
+    sideOffset = Math.max(half / 2, 76) * 1.12;
   }
   rootStyle.setProperty('--nav-about-x', `${navCx - sideOffset}px`);
   rootStyle.setProperty('--nav-work-x', `${navCx + sideOffset}px`);

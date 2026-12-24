@@ -444,7 +444,7 @@ scripts/check.mjs → config.js + skeleton/index.js + skin/mesh.js + core/math.j
 
 ### 2.8 `src/main.js`（874 行）
 
-- 启动：取 `#stage` `#navAbout` `#navWork` `#about` `#detail` `#debug` 等；建 `TattooScene`（`onSkinChange` 只同步 `.is-skin/.is-tattoo` 与 `body.is-tattoo`；`onEyeChange` 同步 `#stage.is-eye` 光标）；`setCalm`；建皮肤颗粒 pattern；`preloadTattooArt()` 预加载三张墨稿 PNG；`resize()` 里额外写 CSS 变量：`--skull-center-x = scene.gardenEllipse.cx`（Aqua 对齐骷髅中轴）、`--nav-about-x` / `--nav-work-x`（用椭圆与屏幕上边缘交点求中点：`half = rx·√(1−(cy/ry)²)`，`sideOffset = max(half/2, 76)`；椭圆顶在屏幕内时改用导航高度处的椭圆半宽）；
+- 启动：取 `#stage` `#navAbout` `#navWork` `#about` `#detail` `#debug` 等；建 `TattooScene`（`onSkinChange` 只同步 `.is-skin/.is-tattoo` 与 `body.is-tattoo`；`onEyeChange` 同步 `#stage.is-eye` 光标）；`setCalm`；建皮肤颗粒 pattern；`preloadTattooArt()` 预加载三张墨稿 PNG；`resize()` 里额外写 CSS 变量：`--skull-center-x = scene.gardenEllipse.cx`（Aqua 对齐骷髅中轴）、`--nav-about-x` / `--nav-work-x`（用椭圆与屏幕上边缘交点求中点：`half = rx·√(1−(cy/ry)²)`，`sideOffset = max(half/2, 76) × 1.12`；椭圆顶在屏幕内时改用导航高度处的椭圆半宽）；
 - `resize()`：`dpr = min(2, devicePixelRatio)`；canvas 物理尺寸 ×dpr；`ctx.setTransform`；`scene.resize(view)`。
 - 指针（重写）：`pointerdown` 记录起点并 capture、显示皮肤；`pointermove` 移动超过 6px 进入 `dragging` → 暂停悬停显形并 `scene.rotateBy(dx,dy)`；否则继续悬停；`pointerup` 若没拖动 → `clickHandler()`（取 `getActiveTattoo() || tattooUnderPointer()` 打开详情），触屏抬手清指针、鼠标恢复悬停；`pointercancel/pointerleave/blur` 清理；鼠标只响应左键。
 - 键盘：← / → / ↑ / ↓ 调 `scene.rotateBy`；Esc 关闭详情；详情层打开时忽略方向键。

@@ -132,16 +132,16 @@ body {
   border: none;
   background: none;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 400;
   letter-spacing: 0.16em;
   line-height: 1.2;
-  color: rgba(240, 236, 227, 0.72);
+  color: rgba(240, 236, 227, 0.92);
   cursor: pointer;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
-  text-decoration-color: rgba(240, 236, 227, 0.42);
+  text-decoration-color: rgba(240, 236, 227, 0.5);
   transition: color 0.22s ease, opacity 0.22s ease, text-decoration-color 0.22s ease;
 }
 
@@ -157,8 +157,8 @@ body {
 }
 
 .siteNav__item[aria-current='page'] {
-  color: rgba(240, 236, 227, 0.95);
-  text-decoration-color: rgba(240, 236, 227, 0.72);
+  color: rgba(240, 236, 227, 0.92);
+  text-decoration-color: rgba(240, 236, 227, 0.5);
 }
 
 .siteNav__brand {
@@ -167,7 +167,7 @@ body {
   cursor: default;
   user-select: none;
   padding: 0 2px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   letter-spacing: 0.28em;
   line-height: 1.2;
@@ -972,7 +972,7 @@ body.is-detail #siteNav {
   }
 
   .siteNav__item {
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.12em;
   }
 

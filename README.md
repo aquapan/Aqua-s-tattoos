@@ -113,8 +113,8 @@ npm run check      # 纯 Node 自检（不依赖浏览器）
 - 去掉主页左上角的「周小攀 / PORTFOLIO · TATTOO」字标；右下角「拖动 · 转身」、底部「把光标放在骨架上…」提示、纹身悬停标签与「点击查看作品 →」点击提示全部移除（对应 DOM / JS / CSS 一并清理）。
 - 秘密花园不再保留任何 UI 压暗安全区（`uiPads = []`），椭圆外四角花团完整铺满。
 - 主页中间上方（椭圆区域内）新增顶部导航，从左到右依次为 **About Me**、**Aqua**、**Work**（11px 细字、字距 0.16em，白色系）：
-  - **Aqua** 固定对齐骷髅中轴 `--skull-center-x = scene.cx`，是 `<span>` 不可点击（`pointer-events:none`、无 tabindex、无监听）；**About Me / Work 常驻下划线**（`text-decoration: underline; text-underline-offset: 4px`，hover / 当前页下划线更亮）提示可点击；
-  - **About Me** 位于 Aqua 与「隐形椭圆 × 屏幕上边缘」左侧交点的中点，**Work** 对称位于右侧中点（`resize()` 用椭圆方程 `half = rx·√(1−(cy/ry)²)` 求出交点，横向偏移 `sideOffset = max(half/2, 76px)`；1440×900 下侧偏移约 247px，横屏 844×390 约 76px，竖屏椭圆顶在屏幕内时退化为导航高度处椭圆半宽并保底 76px）；
+  - **Aqua** 固定对齐骷髅中轴 `--skull-center-x = scene.cx`，是 `<span>` 不可点击（`pointer-events:none`、无 tabindex、无监听）；**About Me / Work 常驻下划线**（`text-decoration: underline; text-underline-offset: 4px`，hover 时才变亮；默认三者文字颜色 / 亮度统一为 `rgba(240,236,227,.92)`，字号统一 14px（≤560px 统一 12px））；
+  - **About Me** 位于 Aqua 与「隐形椭圆 × 屏幕上边缘」左侧交点的中点，**Work** 对称位于右侧中点（`resize()` 用椭圆方程 `half = rx·√(1−(cy/ry)²)` 求出交点，横向偏移 `sideOffset = max(half/2, 76px) × 1.12`；1440×900 下侧偏移约 247px，横屏 844×390 约 76px，竖屏椭圆顶在屏幕内时退化为导航高度处椭圆半宽并保底 76px）；
   - 竖屏（≤560px）导航整体略下移到 `clamp(14px, 4.4vh, 42px)`，整组落在椭圆内暗区、避开顶部花团；
   - 骷髅整体略下移一点点与导航留出呼吸间距：`scene.resize()` 对 `aspect ≥ 0.9`（桌面 / 横屏）加 `navDrop = 2vh`，竖屏顶部空间充足不下移（同时保持隐形椭圆顶在屏幕上沿之上）；
   - **About Me** 与 **Work** 是可点击 `<button>`：About Me 打开同风格的「About Me」占位层（当前标题 Aqua + 「内容整理中，稍后补充」，支持右上角 ×、点击背景、Esc 关闭或再点 About Me 收起，等后续补正式文案）；Work 关闭 About 层回到骷髅作品主页面；
