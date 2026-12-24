@@ -1,7 +1,7 @@
 # 代码地图 · 每段代码在哪、负责什么
 
 > 行号会随修改漂移，用函数名 / 字段名搜索更稳。
-> 全部源码约 10241 行（不含 README），纯 Canvas 2D + 原生 ES Module，**零运行时依赖**。
+> 全部源码约 10326 行（不含 README），纯 Canvas 2D + 原生 ES Module，**零运行时依赖**。
 >
 > **当前版本：写实骷髅（含背面）+ 45° A-pose 肘部弯折 + 轻微流动感 + 彩色分面皮肤 + 秘密花园背景（第 9 条）+ 三个纹身详情（新排版浮动双卡 + 作品影像回忆相册）+ 手势动画**
 > （`ToBeRevised.md` 第 1、1.1、2、3、4、5（含 5.1 淡出拖尾）、6（真实纹身还原）、7（每 10 秒招手 / 双手比耶 / 双手比🤘动画）、9（第一层级秘密花园背景装饰）条均已完成；第 8 条暂跳过；
@@ -104,11 +104,11 @@ main.tick(dt)
 
 | 文件 | 行数 | 一句话职责 | 关键导出 |
 |---|---|---|---|
-| `index.html` | 125 | 画布 + 顶部导航（About Me / Aqua / Work）+ About 占位层 + 详情层 + 读屏说明 + debug 节点 | — |
-| `src/main.js` | 853 | 启动、DPR、指针（悬停 / 拖动转身 / 点击）、提示、纹身标签、详情层与作品影像回忆相册、主循环 | —（入口） |
+| `index.html` | 130 | 画布 + 顶部导航（About Me / Aqua / Work）+ About 占位层 + 详情层 + 读屏说明 + debug 节点 | — |
+| `src/main.js` | 874 | 启动、DPR、指针（悬停 / 拖动转身 / 点击）、提示、纹身标签、详情层与作品影像回忆相册、主循环 | —（入口） |
 | `src/assets/fonts/` | Space Grotesk Light / Regular / Medium / Bold（OTF，约 250KB），`style.css` 以 `@font-face` 引入，`--sans` 首选 `"Space Grotesk"`，中文回退系统黑体 | — |
 | `src/style.css` | 1078 | 黑底舞台、字标、提示、转身提示、纹身标签、详情层、debug 样式 | — |
-| `src/config.js` | 172 | **所有可调参数** | `CONFIG` |
+| `src/config.js` | 171 | **所有可调参数** | `CONFIG` |
 | `src/core/color.js` | 87 | **OKLCH → sRGB 色板工具**（色域裁剪、明度色标、分面 OKLCH、相对亮度） | `oklchToRgb` `facetLch` `lightnessFromStops` `relativeLuma` |
 | `src/core/math.js` | 77 | 夹取 / 插值 / 缓动 / 向量 / 颜色 / 点在三角形内 | 见下 |
 | `src/core/armpose.js` | 137 | **手臂两段姿态**：肩张 + 肘前屈 / 内收 / 不对称 + 肘部皮肤混合权重 | `getArmPose` `poseUpperPoint/Vec` `poseForePoint/Vec` `forearmWeight` |
@@ -125,13 +125,13 @@ main.tick(dt)
 | `src/scene/secretGarden.js` | 1184 | **秘密花园背景**：隐形椭圆计算 + 椭圆外手绘线稿花叶 / 藤蔓 / 金花 / 蝴蝶 | `computeGardenEllipse` `drawSecretGarden` |
 | `src/scene/detailReveal.js` | 257 | **第六步第 2 条转场**：皮肤色三角面铺满三个模块 → 收边统一底色 → canvas 淡出 + 文字渐显 | `DetailReveal` |
 | `src/scene/eyes.js` | 290 | **第五步眼眶幽灵眼睛**：按相机 / 歪头 / 呼吸投影眼眶位置 + 程序化绘制青色花瓣虹膜 / 瞳孔 / 高光气泡 / 星芒 / 光晕 | `computeEyeLayout` `eyeAtPoint` `drawEyes` |
-| `src/scene/scene.js` | 1546 | **总调度**：相机 / 转身、投影、点阵 / 纹身局部皮肤岛、命中分组、皮肤与纹身墨稿绘制、过渡、每 10 秒手势动画 | `TattooScene` |
+| `src/scene/scene.js` | 1592 | **总调度**：相机 / 转身、投影、点阵 / 纹身局部皮肤岛、命中分组、皮肤与纹身墨稿绘制、过渡、每 10 秒手势动画 | `TattooScene` |
 | `.github/workflows/deploy.yml` | — | push `main` 自动 `npm ci → check → build` 并发布 `dist/` 到 GitHub Pages（`configure-pages enablement: true` 自动启用 Pages） | `deploy` |
 | `vite.config.js` | 12 | Vite 配置：`base: './'` 相对资源路径（GitHub Pages 仓库子路径 / Vercel 根路径通用） | — |
 | `scripts/check.mjs` | 359 | 纯 Node 自检（数值 / 解剖清单 / 退化 / 覆盖率 / 纹身映射与资源 / 彩色皮肤灰度一致性 / 作品影像配置与资源文件存在性） | — |
 | `src/content/tattoos.js` | 214 | 三个纹身数据 + 三角面归属 / UV 映射 + 共边邻接两圈皮肤岛 + 对应作品 workKey | `TATTOOS` `buildTattooMap` `buildTattooNeighbors` |
 | `src/content/works.js` | 67 | **作品介绍文案 + 影像相册配置 `media`**（Flutter 5 图 / 2 视频；其余占位） | `WORKS` `getWork` |
-| `src/content/tattooArt.js` | 51 | 三个纹身墨稿资源加载 / 离屏 canvas 缓存 / 预加载 | `getTattooArt` `preloadTattooArt` `TATTOO_ART_SIZE` |
+| `src/content/tattooArt.js` | 99 | 三个纹身墨稿资源加载 / 离屏 canvas 缓存 / 预加载 | `getTattooArt` `preloadTattooArt` `TATTOO_ART_SIZE` |
 | `src/content/art/*.png` | — | 从 `ref-tattoo/MyTattoos` 提取的透明墨稿：`butterfly.png` 692×435 / `thorns.png` 263×560 / `fish.png` 320×420 | — |
 | `public/media/flutter/` | — | Flutter 作品压缩影像：`postcard.jpg` / `scene-01.jpg` / `scene-02.jpg` / `character.jpg` / `promo.jpg` + `flutter-pv.mp4`（1280×800，约 5.8MB，封面 `flutter-pv.jpg`）+ `flutter-live.mp4`（1024×600 24fps，约 11MB，封面 `flutter-live.jpg`） | — |
 
@@ -355,7 +355,7 @@ scripts/check.mjs → config.js + skeleton/index.js + skin/mesh.js + core/math.j
 | `distToEllipse` / `ellipseClearance` | 私有。点到椭圆边界近似距离（负值在内部）；用于所有花叶校验 |
 | `drawSecretGarden(g,w,h,ellipse,seed,skinPal)` | 只在椭圆外做圆填充密铺：① 四角布主花圆（牡丹 / 雏菊，避开字标 / 提示区）；② 椭圆外抖动网格候选点按半径 `[28,23,18.5,14.5,11.2,8.8,7.0,5.6,4.6]·pf` 由大到小贪心布圆，空间哈希保证圆间 `R1+R2+0.35fs` 不相交，最多 48–210 圆；③ 按圆大小分配牡丹 / 雏菊 / 星花 / 五瓣花 / 风车叶团 / 浆果 / 卷叶 / 小花 / 蝴蝶；赭金约 12%，另有约 15% 花头填皮肤同源色 `TINTS`（暖粉 / 兰紫 / 长春花蓝紫，各取一种整朵单色；四角主花一朵金、对角一朵皮肤色）；`TINTS` 由 `cfg.colors.skin` 经 `facetLch` + `oklchToRgb` 生成；④ 每个图案严格限制在自身圆内（花环风车叶、深色花瓣遮罩叶根），互不堆叠；⑤ 圆外缝隙只补小星 / 小花 / 点彩（不与圆内图案重叠）；⑥ `uiPads = []`（角落提示文字均已移除，不再压暗任何区域）；无藤蔓花边线、无画出的椭圆轮廓 |
 
-### 2.7 `src/scene/scene.js` — 总调度（1546 行）
+### 2.7 `src/scene/scene.js` — 总调度（1592 行）
 
 **成员状态**
 
@@ -442,7 +442,7 @@ scripts/check.mjs → config.js + skeleton/index.js + skin/mesh.js + core/math.j
 4. 剪裁叠皮肤颗粒（`alpha·grain·(0.7+0.3·tone)`）；内缘高光 `edge·(0.45+0.8·tone)`、`lineWidth 1.45+0.3·tone`。
 5. 纹身组再对可见面调用 `paintFaceInk()`（先铺完全部肉色底，再逐面裁剪贴墨稿 → 墨稿跨面连续）。
 
-### 2.8 `src/main.js`（853 行）
+### 2.8 `src/main.js`（874 行）
 
 - 启动：取 `#stage` `#navAbout` `#navWork` `#about` `#detail` `#debug` 等；建 `TattooScene`（`onSkinChange` 只同步 `.is-skin/.is-tattoo` 与 `body.is-tattoo`；`onEyeChange` 同步 `#stage.is-eye` 光标）；`setCalm`；建皮肤颗粒 pattern；`preloadTattooArt()` 预加载三张墨稿 PNG；`resize()` 里额外写 CSS 变量：`--skull-center-x = scene.gardenEllipse.cx`（Aqua 对齐骷髅中轴）、`--nav-about-x` / `--nav-work-x`（用椭圆与屏幕上边缘交点求中点：`half = rx·√(1−(cy/ry)²)`，`sideOffset = max(half/2, 76)`；椭圆顶在屏幕内时改用导航高度处的椭圆半宽）；
 - `resize()`：`dpr = min(2, devicePixelRatio)`；canvas 物理尺寸 ×dpr；`ctx.setTransform`；`scene.resize(view)`。
@@ -771,3 +771,12 @@ __CONFIG.dots.radius = 0.006             // 运行时调参
   3. 交互：`main.js openTattooDetail / closeTattooDetail`（500ms 关闭延迟）、Esc、`[data-close]`（桌面中心背景 / × / 返回）；窄屏 ≤900px 自动改为浅色整页上下滚动。
   4. 待补：`作品介绍.md` 目前只有两件作品，第三件作品文案补进 `WORKS` 后把 `TATTOOS[1].workKey` 从 `pending` 改过去即可；About me 入口与文案尚未开始（Task 结尾仅留标题，无内容）；如需作品配图 / 外链可在 `works.js` 增加字段并在 `openTattooDetail` 渲染。
   5. `?debug` 面板可继续用来检查 `tattoo` 与 `yawDeg`。
+
+---
+
+## 14. 第一次归理整合与稳定性优化（摘要）
+
+- `scene.draw` 每帧复位 transform/composite/alpha/shadow/filter + `clearRect`，整帧 `try/finally` 保证 restore；`main.tick` 先排下一帧再 try/catch 绘制，避免偶发异常留残影或停更。
+- `index.html` critical inline 样式兜底 `#stage` 全屏；`scene.resize` 对 `makeBackdrop` try/catch 退回纯黑背景；`tattooArt.js` PNG 加载 2 次带 `?retry=n` 重试。
+- `paintFaceBase` 用量化 tone 缓存（`faceColorTone / faceColorCache`）保存 facet/lo/hi 基色；淡出残影 `drawGroup(..., false, false)` 跳过颗粒与内缘高光；`resize` rAF 合并并在 w/h/dpr 未变时跳过重建背景。
+- 清理：`config.intro.hintDelay`、`has-video` class 切换、`detailReveal` 无效表达式等。

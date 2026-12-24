@@ -23,7 +23,8 @@ const ASSET_URLS = {
   fish: new URL('./art/fish.png', import.meta.url).href,
 };
 
-const cache = new Map(); // key -> { canvas, ready, error, listeners }
+const cache = new Map(); // key -> { canvas, ready, error, attempt, listeners }
+const MAX_ART_RETRIES = 2;
 
 export function getTattooArt(key) {
   const cached = cache.get(key);
@@ -33,31 +34,44 @@ export function getTattooArt(key) {
   const canvas = document.createElement('canvas');
   canvas.width = size.w;
   canvas.height = size.h;
-  const entry = { canvas, ready: false, error: false, listeners: [] };
+  const entry = { canvas, ready: false, error: false, attempt: 0, listeners: [] };
   cache.set(key, entry);
-  const img = new Image();
-  img.decoding = 'async';
-  img.onload = () => {
-    const c = canvas.getContext('2d');
-    c.clearRect(0, 0, canvas.width, canvas.height);
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = 'high';
-    c.drawImage(img, 0, 0, canvas.width, canvas.height);
-    entry.ready = true;
-    const listeners = entry.listeners;
-    entry.listeners = [];
-    for (const cb of listeners) {
-      try {
-        cb(canvas);
-      } catch {
-        /* 单个回调失败不影响其它监听方 */
+
+  const load = () => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      const c = canvas.getContext('2d');
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(img, 0, 0, canvas.width, canvas.height);
+      entry.ready = true;
+      entry.error = false;
+      const listeners = entry.listeners;
+      entry.listeners = [];
+      for (const cb of listeners) {
+        try {
+          cb(canvas);
+        } catch {
+          /* 单个回调失败不影响其它监听方 */
+        }
       }
-    }
+    };
+    img.onerror = () => {
+      // 网络抖动 / 部署切换时自动重试（最多 2 次，带查询参数绕过失败缓存）
+      if (entry.attempt < MAX_ART_RETRIES) {
+        entry.attempt += 1;
+        setTimeout(load, 450 * entry.attempt);
+      } else {
+        entry.error = true;
+      }
+    };
+    const base = ASSET_URLS[key];
+    img.src = entry.attempt ? `${base}${base.includes('?') ? '&' : '?'}retry=${entry.attempt}` : base;
   };
-  img.onerror = () => {
-    entry.error = true;
-  };
-  img.src = ASSET_URLS[key];
+
+  load();
   return canvas;
 }
 

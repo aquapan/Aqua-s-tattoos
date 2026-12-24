@@ -57,10 +57,15 @@ scene.grainPattern = makeSkinGrainPattern(ctx, CONFIG);
 preloadTattooArt(); // 预加载三张纹身墨稿（PNG → 离屏 canvas）
 
 /* ---------------- 尺寸 / DPR ---------------- */
+let hasSized = false;
 function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1); // 手机 DPR 3，封顶 2
-  view.w = window.innerWidth;
-  view.h = window.innerHeight;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (hasSized && view.w === w && view.h === h && view.dpr === dpr) return;
+  hasSized = true;
+  view.w = w;
+  view.h = h;
   view.dpr = dpr;
 
   canvas.width = Math.round(view.w * dpr);
@@ -92,7 +97,16 @@ function resize() {
   rootStyle.setProperty('--nav-about-x', `${navCx - sideOffset}px`);
   rootStyle.setProperty('--nav-work-x', `${navCx + sideOffset}px`);
 }
-window.addEventListener('resize', resize);
+let resizeRaf = 0;
+function scheduleResize() {
+  // 合并连续 resize（拖拽窗口 / 手机地址栏收缩），避免每一帧都重建花园背景造成卡顿
+  if (resizeRaf) return;
+  resizeRaf = requestAnimationFrame(() => {
+    resizeRaf = 0;
+    resize();
+  });
+}
+window.addEventListener('resize', scheduleResize);
 resize();
 
 /* ---------------- 指针：悬停显形 / 拖动转身 / 点击进入 ---------------- */
@@ -294,7 +308,6 @@ function updateMediaUI() {
     dot.classList.toggle('is-active', on);
     dot.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  mediaCard.classList.toggle('has-video', item.type === 'video');
   mediaCard.classList.toggle('is-single', n <= 1);
 }
 
@@ -469,7 +482,6 @@ function buildMediaShow(work) {
   mediaDotsEl.innerHTML = '';
   if (!items.length) {
     mediaCard.classList.add('is-empty');
-    mediaCard.classList.remove('has-video');
     mediaCard.classList.remove('is-single');
     return;
   }
@@ -814,14 +826,25 @@ reduceQuery.addEventListener?.('change', () => {
 let last = performance.now();
 let fps = 60;
 let frame = 0;
+let renderErrorLogged = false;
 
 function tick(now) {
+  // 先排下一帧：即使某一帧偶发异常，动画循环也能继续并在下一帧自动清屏复位
+  requestAnimationFrame(tick);
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
   fps = fps * 0.92 + (1 / dt) * 0.08;
 
-  scene.update(dt);
-  scene.draw(ctx);
+  try {
+    scene.update(dt);
+    scene.draw(ctx);
+  } catch (err) {
+    if (!renderErrorLogged) {
+      renderErrorLogged = true;
+      console.error('render frame failed:', err);
+    }
+    return;
+  }
 
   if (showDebug) {
     if (frame % 12 === 0 || debugEl.hidden) {
@@ -838,8 +861,6 @@ function tick(now) {
     }
     frame++;
   }
-
-  requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 

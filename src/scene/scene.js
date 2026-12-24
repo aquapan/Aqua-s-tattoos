@@ -181,6 +181,9 @@ export class TattooScene {
     // 每个面固定的色相 / 彩度（ToBeRevised 5）：颜色跟着面走，不随光影变化
     this.faceHueMix = new Float32Array(F);
     this.faceChromaMul = new Float32Array(F);
+    // 分面色缓存：相机的轻微摆动 / 呼吸会让 tone 每帧变化很小，按 1/160 量化后缓存 OKLCH→sRGB 结果
+    this.faceColorTone = new Uint8Array(F).fill(255);
+    this.faceColorCache = new Float32Array(F * 9);
     const skinCfg = cfg.skin;
     for (let i = 0; i < F; i++) {
       const f = this.faces[i];
@@ -351,7 +354,13 @@ export class TattooScene {
     this.gateRadius = cfg.skin.activationRadius * s;
     // 第一层级 · 秘密花园：隐形椭圆完整包住全状态骷髅，花只画在椭圆外
     this.gardenEllipse = computeGardenEllipse(view.w, view.h, s, this.cx, this.cy, spread);
-    this.backdrop = makeBackdrop(view.w, view.h, view.dpr, cfg, this.gardenEllipse);
+    try {
+      this.backdrop = makeBackdrop(view.w, view.h, view.dpr, cfg, this.gardenEllipse);
+    } catch (err) {
+      // 背景生成失败时退回纯色背景，保证骷髅与交互仍能工作
+      console.error('backdrop build failed:', err);
+      this.backdrop = null;
+    }
   }
 
   /** 每帧第一步：推进时间与相机（不做绘制） */
@@ -1143,7 +1152,7 @@ export class TattooScene {
   }
 
   /** 单个三角面的肉色底：分面着色 + 很轻的面内渐变 + 颗粒 + 内缘高光（外层的 globalAlpha 由调用方控制） */
-  paintFaceBase(ctx, id, withGlow = true) {
+  paintFaceBase(ctx, id, withGlow = true, withTexture = true) {
     const f = this.faces[id];
     if (!f) return;
     const cfg = this.cfg;
@@ -1163,19 +1172,39 @@ export class TattooScene {
     // H 在本面的蓝紫 ↔ 粉之间变化，C 逐面轻微抖动。
     const hueMix = this.faceHueMix ? this.faceHueMix[id] : 0.5;
     const chromaMul = this.faceChromaMul ? this.faceChromaMul[id] : 1;
-    const lch = facetLch(tone, hueMix, chromaMul, S);
+    // 量化 tone 后缓存三个基色（facet / lo / hi），避免每帧重复做 3 次 OKLCH→sRGB + 色域裁剪
+    const qTone = Math.round(clamp(tone, 0, 1) * 160);
+    const cacheBase = id * 9;
+    const cache = this.faceColorCache;
+    const toneCache = this.faceColorTone;
+    if (cache && toneCache && toneCache[id] !== qTone) {
+      const lch = facetLch(tone, hueMix, chromaMul, S);
+      const fCol = oklchToRgb(lch.L, lch.C, lch.H);
+      const lCol = oklchToRgb(clamp(lch.L - 0.055, 0, 1), lch.C * 1.06, lch.H);
+      const hCol = oklchToRgb(clamp(lch.L + 0.05, 0, 1), lch.C * 0.8, lch.H);
+      cache[cacheBase] = fCol[0];
+      cache[cacheBase + 1] = fCol[1];
+      cache[cacheBase + 2] = fCol[2];
+      cache[cacheBase + 3] = lCol[0];
+      cache[cacheBase + 4] = lCol[1];
+      cache[cacheBase + 5] = lCol[2];
+      cache[cacheBase + 6] = hCol[0];
+      cache[cacheBase + 7] = hCol[1];
+      cache[cacheBase + 8] = hCol[2];
+      toneCache[id] = qTone;
+    }
     // 深度提示：越靠后（相机空间 z 越小）整体再暗一点
     const depthCue = clamp((this.faceZ[id] + 0.16) / 0.32, 0, 1);
     const depthMul = 0.88 + 0.12 * depthCue;
-    const shadeC = (c) => [
-      Math.round(c[0] * depthMul),
-      Math.round(c[1] * depthMul),
-      Math.round(c[2] * depthMul),
+    const shadeAt = (i0) => [
+      Math.round(cache[cacheBase + i0] * depthMul),
+      Math.round(cache[cacheBase + i0 + 1] * depthMul),
+      Math.round(cache[cacheBase + i0 + 2] * depthMul),
     ];
-    const facet = shadeC(oklchToRgb(lch.L, lch.C, lch.H));
+    const facet = shadeAt(0);
     // 面内只留很轻的明暗变化：同色相上抬 / 降 L（并略收彩度），不破坏灰度结构
-    const loC = shadeC(oklchToRgb(clamp(lch.L - 0.055, 0, 1), lch.C * 1.06, lch.H));
-    const hiC = shadeC(oklchToRgb(clamp(lch.L + 0.05, 0, 1), lch.C * 0.8, lch.H));
+    const loC = shadeAt(3);
+    const hiC = shadeAt(6);
 
     ctx.save();
     ctx.beginPath();
@@ -1245,8 +1274,8 @@ export class TattooScene {
       ctx.fill();
     }
 
-    // 皮肤颗粒（裁在三角面里）
-    if (this.grainPattern && cfg.skin.grain > 0) {
+    // 皮肤颗粒（裁在三角面里；正在淡出的残影跳过，节省快速划动时的绘制开销）
+    if (withTexture && this.grainPattern && cfg.skin.grain > 0) {
       const minX = Math.min(ax, bx, cx) - 6;
       const minY = Math.min(ay, by, cy) - 6;
       const maxX = Math.max(ax, bx, cx) + 6;
@@ -1261,13 +1290,15 @@ export class TattooScene {
       ctx.restore();
     }
 
-    // 内缘高光：让这块皮肤像一片有厚度的壳
-    ctx.save();
-    ctx.clip();
-    ctx.strokeStyle = rgba(S.edge, cfg.skin.edgeAlpha * (0.45 + 0.8 * tone));
-    ctx.lineWidth = 1.45 + 0.3 * tone;
-    ctx.stroke();
-    ctx.restore();
+    // 内缘高光：让这块皮肤像一片有厚度的壳（残影同样跳过）
+    if (withTexture) {
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = rgba(S.edge, cfg.skin.edgeAlpha * (0.45 + 0.8 * tone));
+      ctx.lineWidth = 1.45 + 0.3 * tone;
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.restore();
   }
@@ -1315,7 +1346,7 @@ export class TattooScene {
   }
 
   /** 画一组皮肤面（单个普通面，或同一纹身的所有三角面） */
-  drawGroup(ctx, group, alpha, scale, withGlow = true) {
+  drawGroup(ctx, group, alpha, scale, withGlow = true, withTexture = true) {
     if (alpha <= 0.004 || !group) return;
     const cfg = this.cfg;
     const { scrX, scrY } = this;
@@ -1342,10 +1373,10 @@ export class TattooScene {
     }
     // 1) 肉色底：单面时直接画；多面（纹身）用一次组合路径做整体柔光，避免每面一次 shadowBlur
     if (visible.length === 1) {
-      this.paintFaceBase(ctx, visible[0], withGlow);
+      this.paintFaceBase(ctx, visible[0], withGlow, withTexture);
     } else if (!withGlow) {
       // 正在淡出的旧组不再做柔光，省性能（拖尾里通常有好几片）
-      for (const id of visible) this.paintFaceBase(ctx, id, false);
+      for (const id of visible) this.paintFaceBase(ctx, id, false, withTexture);
     } else {
       let cr = 0;
       let cg = 0;
@@ -1372,7 +1403,7 @@ export class TattooScene {
       ctx.fillStyle = rgba(avg, 1);
       ctx.fill();
       ctx.restore();
-      for (const id of visible) this.paintFaceBase(ctx, id, false);
+      for (const id of visible) this.paintFaceBase(ctx, id, false, withTexture);
     }
     // 2) 纹身墨稿（盖在肉色底上，按每个面的 UV 仿射贴图）
     if (group.kind === 'tattoo') {
@@ -1478,12 +1509,24 @@ export class TattooScene {
   draw(ctx) {
     const cfg = this.cfg;
     const { w, h } = this.view;
-
-    this.projectMesh();
+    // 每帧强制回到干净状态并清屏：即使某一帧出现异常或状态泄漏，也不会把旧动画留在画布上形成重影
+    const dpr = this.view.dpr || 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0)';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    if ('filter' in ctx) ctx.filter = 'none';
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    try {
+      this.projectMesh();
     this.eyeLayout = computeEyeLayout(this);
 
     // 背景
-    if (this.backdrop) {
+    if (this.backdrop && this.backdrop.width > 0) {
       ctx.drawImage(this.backdrop, 0, 0, w, h);
     } else {
       ctx.fillStyle = cfg.colors.bg;
@@ -1511,7 +1554,7 @@ export class TattooScene {
     if (!this.detailOpen && mix <= 0.001) {
       this.updateSelection(this.dt);
       for (const gr of this.fading) {
-        this.drawGroup(ctx, gr, clamp(gr.alpha, 0, 1), 1, false);
+        this.drawGroup(ctx, gr, clamp(gr.alpha, 0, 1), 1, false, false);
       }
       if (this.active && this.activeAlpha > 0.004) {
         this.drawGroup(ctx, this.active, this.activeAlpha, this.activePop);
@@ -1522,6 +1565,9 @@ export class TattooScene {
       // 第二层级打开：眼睛不再显示、悬停状态复位
       this.setEyeHover(false);
       if (this.eyeAlpha > 0) this.eyeAlpha = Math.max(0, this.eyeAlpha - this.dt / 0.18);
+    }
+    } finally {
+      ctx.restore();
     }
   }
 

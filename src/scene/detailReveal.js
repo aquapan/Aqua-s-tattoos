@@ -218,7 +218,7 @@ export class DetailReveal {
         const scale = 0.54 + 0.46 * pop;
         const alpha = Math.min(1, p * 1.18) * canvasAlpha;
         const c = unify > 0 ? mixRgb(tri.fill, tri.target, unify) : tri.fill;
-        const fillAlpha = (0.9 + 0.1 * pop) * (unify > 0 ? 1 : 1);
+        const fillAlpha = 0.9 + 0.1 * pop;
         ctx.fillStyle = `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${(fillAlpha * alpha).toFixed(3)})`;
         ctx.beginPath();
         const x1 = tri.cx + (tri.x1 - tri.cx) * scale;

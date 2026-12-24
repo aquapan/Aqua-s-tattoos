@@ -150,6 +150,22 @@ npm run check      # 纯 Node 自检（不依赖浏览器）
 - 原有 `.detail__left` / `.workPanel` 左右滑入在转场期间被 `.is-reveal-pending` 规则禁用，结束后无跳变；关闭详情 / Esc 中途取消动画并清理 canvas 与 classes；窗口 resize 时立即完成当前转场。
 - 窄屏 ≤900px 同样生效：canvas 覆盖整个滚动阶段高度，三个纵向堆叠模块依次出现三角面再化为纸色模块。
 
+## 第一次归理整合与稳定性优化
+
+针对偶发的「皮肤三角面卡顿 / 纹身不显示 / 无背景、只有骷髅在左上角且动作留重影」做了代码排查与加固：
+
+- **每帧强制清屏 + 状态复位**（`scene.draw`）：`setTransform / globalCompositeOperation / globalAlpha / shadow* / filter` 全部复位并 `clearRect` 后再画背景；整帧用 `try/finally` 保证 `ctx.restore()`；`main.js` 主循环改为先排下一帧再 `try/catch` 绘制（偶发单帧异常不会中断 rAF 或留下残影）。
+- **网络失败 / 资源加载兜底**：
+  - `index.html` 增加 critical inline `<style>`：即使外部 CSS 加载失败，`#stage` 仍全屏黑底，不会缩到左上角；
+  - `tattooArt.js` 对墨稿 PNG 增加最多 2 次带 `?retry=n` 的自动重试（绕过失败的缓存），加载完成后自动回填第一层级纹身与详情卡；
+  - `scene.resize` 对 `makeBackdrop` 做 `try/catch`，万一种花背景失败会退回纯黑背景而不是中断渲染。
+- **皮肤三角面性能优化**：
+  - `paintFaceBase` 按量化后的 tone 缓存每个面的 facet / lo / hi 三个 OKLCH→sRGB 基色（`faceColorCache`），避免每帧重复做色域裁剪；
+  - 正在淡出的旧残影组跳过颗粒 pattern 与内缘高光（`drawGroup(..., withTexture=false)`），淡出仍保持 1s 与最多 32 组不变；
+  - `resize` 合并到 `requestAnimationFrame` 且尺寸 / DPR 未变时直接跳过，避免拖拽窗口 / 手机地址栏变化反复重建花园背景导致卡顿。
+- **冗余清理**：删除不再使用的 `config.intro.hintDelay`、无对应样式的 `has-video` class 切换、`detailReveal.js` 中的无效表达式等；保留 `README / CODE-MAP` 的索引同步。
+- **排查结论**：在本地多种分辨率、模拟图片加载失败重试、快速划动皮肤、开关详情与转场下，没有复现确定的代码崩溃或空白画布；左上角缩画布 / 无背景 / 重影更符合外部 CSS/JS 资源加载失败或浏览器 GPU 合成偶发异常（部署切换、Pages 缓存、弱网）。以上清理与兜底用于降低这类环境问题的影响；若线上仍偶发，优先强刷 / 换无痕窗口确认是否资源缓存问题。
+
 ## 这一版改了什么（ToBeRevised 第 1 条：从可爱风 → 写实）
 
 原来那版比例偏圆、骨头根数被简化（10 对肋骨、简化头骨、小短手）。这次按**真实人体结构**重做：
