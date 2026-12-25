@@ -519,7 +519,7 @@ function buildMediaShow(work) {
     dot.type = 'button';
     dot.className = 'mediaCard__dot';
     dot.setAttribute('role', 'tab');
-    dot.setAttribute('aria-label', `第 ${i + 1} 张：${item.caption || '作品影像'}`);
+    dot.setAttribute('aria-label', `Slide ${i + 1}: ${item.caption || 'media'}`);
     dot.dataset.mediaDot = String(i);
     mediaDotsEl.appendChild(dot);
   });
@@ -686,6 +686,108 @@ function startDetailReveal(token) {
   return ok;
 }
 
+function caseEl(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+
+function appendCaseFigure(parent, item, extraClass = '') {
+  if (!item || !item.src) return;
+  const fig = document.createElement('figure');
+  fig.className = `caseFigure${extraClass ? ` ${extraClass}` : ''}`;
+  const img = document.createElement('img');
+  img.src = item.src;
+  img.alt = item.alt || '';
+  if (item.w) img.width = item.w;
+  if (item.h) img.height = item.h;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.draggable = false;
+  fig.appendChild(img);
+  if (item.caption) fig.appendChild(caseEl('figcaption', '', item.caption));
+  parent.appendChild(fig);
+}
+
+function appendCaseMedia(parent, list) {
+  if (!Array.isArray(list) || !list.length) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'caseMedia';
+  for (const item of list) appendCaseFigure(wrap, item);
+  parent.appendChild(wrap);
+}
+
+function renderCaseStudy(container, cs) {
+  container.textContent = '';
+  if (cs.lead) container.appendChild(caseEl('p', 'caseLead', cs.lead));
+  if (cs.hero) appendCaseFigure(container, cs.hero, 'caseHero');
+
+  for (const sec of cs.sections || []) {
+    const section = document.createElement('section');
+    section.className = 'caseSection';
+
+    const head = document.createElement('div');
+    head.className = 'caseSection__head';
+    if (sec.no) head.appendChild(caseEl('span', 'caseSection__no', sec.no));
+    if (sec.eyebrow) head.appendChild(caseEl('span', 'caseSection__eyebrow', sec.eyebrow));
+    section.appendChild(head);
+
+    if (sec.title) section.appendChild(caseEl('h3', 'caseSection__title', sec.title));
+    if (sec.deck) section.appendChild(caseEl('p', 'caseDeck', sec.deck));
+    for (const para of sec.paragraphs || []) section.appendChild(caseEl('p', 'caseP', para));
+    if (sec.quote) section.appendChild(caseEl('blockquote', 'caseQuote', sec.quote));
+    appendCaseMedia(section, sec.media);
+
+    if (Array.isArray(sec.steps) && sec.steps.length) {
+      const ol = document.createElement('ol');
+      ol.className = 'caseSteps';
+      for (const st of sec.steps) {
+        const li = document.createElement('li');
+        li.className = 'caseStep';
+        li.appendChild(caseEl('span', 'caseStep__no', st.no || ''));
+        const body = document.createElement('div');
+        body.appendChild(caseEl('strong', 'caseStep__title', st.title || ''));
+        if (st.text) body.appendChild(caseEl('p', 'caseStep__text', st.text));
+        li.appendChild(body);
+        ol.appendChild(li);
+      }
+      section.appendChild(ol);
+    }
+
+    appendCaseMedia(section, sec.mediaAfter);
+
+    if (Array.isArray(sec.bullets) && sec.bullets.length) {
+      const ul = document.createElement('ul');
+      ul.className = 'caseList';
+      for (const text of sec.bullets) ul.appendChild(caseEl('li', '', text));
+      section.appendChild(ul);
+    }
+
+    if (Array.isArray(sec.stats) && sec.stats.length) {
+      const stats = document.createElement('div');
+      stats.className = 'caseStats';
+      for (const st of sec.stats) {
+        const item = document.createElement('div');
+        item.className = 'caseStat';
+        item.appendChild(caseEl('span', 'caseStat__value', st.value));
+        item.appendChild(caseEl('span', 'caseStat__label', st.label));
+        stats.appendChild(item);
+      }
+      section.appendChild(stats);
+    }
+
+    if (Array.isArray(sec.tags) && sec.tags.length) {
+      const tags = document.createElement('div');
+      tags.className = 'caseTags';
+      for (const tag of sec.tags) tags.appendChild(caseEl('span', 'caseTag', tag));
+      section.appendChild(tags);
+    }
+
+    container.appendChild(section);
+  }
+}
+
 function openTattooDetail(tattoo) {
   if (aboutEl && !aboutEl.hidden) closeAbout();
   clearTimeout(detailCloseTimer);
@@ -703,15 +805,21 @@ function openTattooDetail(tattoo) {
   // 右栏：对应作品
   document.getElementById('detailWorkCategory').textContent = work.category || '';
   document.getElementById('detailWorkTitle').textContent = work.title || '';
+  const hasCaseStudy = !!work.caseStudy;
+  detailEl.classList.toggle('is-case-study', hasCaseStudy);
   document.getElementById('detailWorkYear').textContent = work.year || '—';
   document.getElementById('detailWorkType').textContent = work.type || '—';
   document.getElementById('detailWorkRoles').textContent = work.roles || '—';
   const desc = document.getElementById('detailWorkDesc');
-  desc.textContent = '';
-  for (const para of work.paragraphs || []) {
-    const p = document.createElement('p');
-    p.textContent = para;
-    desc.appendChild(p);
+  if (hasCaseStudy) {
+    renderCaseStudy(desc, work.caseStudy);
+  } else {
+    desc.textContent = '';
+    for (const para of work.paragraphs || []) {
+      const p = document.createElement('p');
+      p.textContent = para;
+      desc.appendChild(p);
+    }
   }
   // 作品栏占位状态（第三件作品资料尚未提供时）
   detailEl.classList.toggle('is-pending', !!work.pending);

@@ -17,27 +17,39 @@ export const TATTOO_ART_SIZE = {
   fish: { w: 320, h: 420 },
 };
 
+// 墨稿体量很小（三张合计约 210KB），用 ?inline 让 Vite 直接以 data URL 内联进 JS bundle：
+// 页面脚本加载完成后纹身图案就在本地，不再有独立的图片网络请求 / 404 / 缓存不同步，
+// 避免弱网或 GitHub Pages 切换时偶发「纹身有时有、有时没有」。
 const ASSET_URLS = {
-  butterfly: new URL('./art/butterfly.png', import.meta.url).href,
-  thorns: new URL('./art/thorns.png', import.meta.url).href,
-  fish: new URL('./art/fish.png', import.meta.url).href,
+  butterfly: new URL('./art/butterfly.png?inline', import.meta.url).href,
+  thorns: new URL('./art/thorns.png?inline', import.meta.url).href,
+  fish: new URL('./art/fish.png?inline', import.meta.url).href,
 };
 
 const cache = new Map(); // key -> { canvas, ready, error, attempt, listeners }
-const MAX_ART_RETRIES = 2;
+const MAX_ART_RETRIES = 3;
 
 export function getTattooArt(key) {
   const cached = cache.get(key);
-  if (cached) return cached.canvas;
+  if (cached) {
+    // 极端情况下（如移动端内存不足导致解码失败）再次被场景取用时自动重试
+    if (cached.error && !cached.loading && cached.retry) {
+      cached.error = false;
+      cached.attempt = 0;
+      cached.retry();
+    }
+    return cached.canvas;
+  }
   const size = TATTOO_ART_SIZE[key];
   if (!size || typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = size.w;
   canvas.height = size.h;
-  const entry = { canvas, ready: false, error: false, attempt: 0, listeners: [] };
+  const entry = { canvas, ready: false, error: false, loading: false, attempt: 0, listeners: [], retry: null };
   cache.set(key, entry);
 
   const load = () => {
+    entry.loading = true;
     const img = new Image();
     img.decoding = 'async';
     img.onload = () => {
@@ -48,6 +60,7 @@ export function getTattooArt(key) {
       c.drawImage(img, 0, 0, canvas.width, canvas.height);
       entry.ready = true;
       entry.error = false;
+      entry.loading = false;
       const listeners = entry.listeners;
       entry.listeners = [];
       for (const cb of listeners) {
@@ -59,18 +72,23 @@ export function getTattooArt(key) {
       }
     };
     img.onerror = () => {
-      // 网络抖动 / 部署切换时自动重试（最多 2 次，带查询参数绕过失败缓存）
+      entry.loading = false;
+      // 解码 / 加载失败时自动重试；data URL 本身不带查询参数
       if (entry.attempt < MAX_ART_RETRIES) {
         entry.attempt += 1;
-        setTimeout(load, 450 * entry.attempt);
+        setTimeout(load, 400 * entry.attempt);
       } else {
         entry.error = true;
       }
     };
     const base = ASSET_URLS[key];
-    img.src = entry.attempt ? `${base}${base.includes('?') ? '&' : '?'}retry=${entry.attempt}` : base;
+    img.src =
+      entry.attempt && !base.startsWith('data:')
+        ? `${base}${base.includes('?') ? '&' : '?'}retry=${entry.attempt}`
+        : base;
   };
 
+  entry.retry = load;
   load();
   return canvas;
 }

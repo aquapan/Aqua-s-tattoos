@@ -1,7 +1,7 @@
 # 代码地图 · 每段代码在哪、负责什么
 
 > 行号会随修改漂移，用函数名 / 字段名搜索更稳。
-> 全部源码约 10326 行（不含 README），纯 Canvas 2D + 原生 ES Module，**零运行时依赖**。
+> 全部源码约 10875 行（不含 README），纯 Canvas 2D + 原生 ES Module，**零运行时依赖**。
 >
 > **当前版本：写实骷髅（含背面）+ 45° A-pose 肘部弯折 + 轻微流动感 + 彩色分面皮肤 + 秘密花园背景（第 9 条）+ 三个纹身详情（新排版浮动双卡 + 作品影像回忆相册）+ 手势动画**
 > （`ToBeRevised.md` 第 1、1.1、2、3、4、5（含 5.1 淡出拖尾）、6（真实纹身还原）、7（每 10 秒招手 / 双手比耶 / 双手比🤘动画）、9（第一层级秘密花园背景装饰）条均已完成；第 8 条暂跳过；
@@ -104,10 +104,10 @@ main.tick(dt)
 
 | 文件 | 行数 | 一句话职责 | 关键导出 |
 |---|---|---|---|
-| `index.html` | 130 | 画布 + 顶部导航（About Me / Aqua / Work）+ About 占位层 + 详情层 + 读屏说明 + debug 节点 | — |
-| `src/main.js` | 874 | 启动、DPR、指针（悬停 / 拖动转身 / 点击）、提示、纹身标签、详情层与作品影像回忆相册、主循环 | —（入口） |
+| `index.html` | 131 | 画布 + 顶部导航（About Me / Aqua / Work）+ About 占位层 + 详情层 + 读屏说明 + debug 节点 | — |
+| `src/main.js` | 992 | 启动、DPR、指针（悬停 / 拖动转身 / 点击）、提示、纹身标签、详情层与作品影像回忆相册、主循环 | —（入口） |
 | `src/assets/fonts/` | Space Grotesk Light / Regular / Medium / Bold（OTF，约 250KB），`style.css` 以 `@font-face` 引入，`--sans` 首选 `"Space Grotesk"`，中文回退系统黑体 | — |
-| `src/style.css` | 1078 | 黑底舞台、字标、提示、转身提示、纹身标签、详情层、debug 样式 | — |
+| `src/style.css` | 1332 | 黑底舞台、字标、提示、转身提示、纹身标签、详情层、debug 样式 | — |
 | `src/config.js` | 171 | **所有可调参数** | `CONFIG` |
 | `src/core/color.js` | 87 | **OKLCH → sRGB 色板工具**（色域裁剪、明度色标、分面 OKLCH、相对亮度） | `oklchToRgb` `facetLch` `lightnessFromStops` `relativeLuma` |
 | `src/core/math.js` | 77 | 夹取 / 插值 / 缓动 / 向量 / 颜色 / 点在三角形内 | 见下 |
@@ -128,10 +128,10 @@ main.tick(dt)
 | `src/scene/scene.js` | 1592 | **总调度**：相机 / 转身、投影、点阵 / 纹身局部皮肤岛、命中分组、皮肤与纹身墨稿绘制、过渡、每 10 秒手势动画 | `TattooScene` |
 | `.github/workflows/deploy.yml` | — | push `main` 自动 `npm ci → check → build` 并发布 `dist/` 到 GitHub Pages（`configure-pages enablement: true` 自动启用 Pages） | `deploy` |
 | `vite.config.js` | 12 | Vite 配置：`base: './'` 相对资源路径（GitHub Pages 仓库子路径 / Vercel 根路径通用） | — |
-| `scripts/check.mjs` | 359 | 纯 Node 自检（数值 / 解剖清单 / 退化 / 覆盖率 / 纹身映射与资源 / 彩色皮肤灰度一致性 / 作品影像配置与资源文件存在性） | — |
+| `scripts/check.mjs` | 385 | 纯 Node 自检（数值 / 解剖清单 / 退化 / 覆盖率 / 纹身映射与资源 / 彩色皮肤灰度一致性 / 作品影像配置与资源文件存在性） | — |
 | `src/content/tattoos.js` | 214 | 三个纹身数据 + 三角面归属 / UV 映射 + 共边邻接两圈皮肤岛 + 对应作品 workKey | `TATTOOS` `buildTattooMap` `buildTattooNeighbors` |
-| `src/content/works.js` | 67 | **作品介绍文案 + 影像相册配置 `media`**（Flutter 5 图 / 2 视频；其余占位） | `WORKS` `getWork` |
-| `src/content/tattooArt.js` | 99 | 三个纹身墨稿资源加载 / 离屏 canvas 缓存 / 预加载 | `getTattooArt` `preloadTattooArt` `TATTOO_ART_SIZE` |
+| `src/content/works.js` | 199 | 作品介绍文案 + `media` 相册 + Flutter 专属 `caseStudy` 过程型介绍（subtitle / lead / hero / sections） | `WORKS` `getWork` |
+| `src/content/tattooArt.js` | 106 | 三个纹身墨稿加载与缓存（PNG `?inline` 内联进 bundle → 离屏 canvas，启动预加载；onTattooArtReady 回调 + 最多 3 次重试 / 失败缓存再次取用自动重试） |
 | `src/content/art/*.png` | — | 从 `ref-tattoo/MyTattoos` 提取的透明墨稿：`butterfly.png` 692×435 / `thorns.png` 263×560 / `fish.png` 320×420 | — |
 | `public/media/flutter/` | — | Flutter 作品压缩影像：`postcard.jpg` / `scene-01.jpg` / `scene-02.jpg` / `character.jpg` / `promo.jpg` + `flutter-pv.mp4`（1280×800，约 5.8MB，封面 `flutter-pv.jpg`）+ `flutter-live.mp4`（1024×600 24fps，约 11MB，封面 `flutter-live.jpg`） | — |
 
@@ -780,3 +780,20 @@ __CONFIG.dots.radius = 0.006             // 运行时调参
 - `index.html` critical inline 样式兜底 `#stage` 全屏；`scene.resize` 对 `makeBackdrop` try/catch 退回纯黑背景；`tattooArt.js` PNG 加载 2 次带 `?retry=n` 重试。
 - `paintFaceBase` 用量化 tone 缓存（`faceColorTone / faceColorCache`）保存 facet/lo/hi 基色；淡出残影 `drawGroup(..., false, false)` 跳过颗粒与内缘高光；`resize` rAF 合并并在 w/h/dpr 未变时跳过重建背景。
 - 清理：`config.intro.hintDelay`、`has-video` class 切换、`detailReveal` 无效表达式等。
+
+---
+
+## 15. 第二层级完善（Flutter 右侧 case study，先只改蜉蝣）
+
+- `works.js`：`WORKS.flutter.caseStudy`，含 subtitle / lead / hero / sections（deck / paragraphs / media / mediaAfter / steps / quote / bullets / stats / tags）；Ocean / pending 继续走原 `paragraphs`。
+- `main.js`：`renderCaseStudy()` 仅用 DOM API 构建导语、主图、5 个编号章节、图注、步骤、引用、要点、2×2 统计与工具标签。
+- `style.css`：`.workPanel__subtitle` + `.case*` 全套样式（图注、引用、步骤、统计、标签、移动端适配）。
+- 资源：`public/media/flutter/process-hardware.jpg` / `process-joycon.jpg` / `process-character.jpg` / `process-prototype.jpg`，复用 `postcard.jpg` 主图；`check.mjs` 增加 caseStudy 配图存在性校验。
+
+---
+
+## 16. 第二层级完善第 2 条（英文化与单人设定）
+
+- 右侧 workPanel 标签全部英文：`ABOUT THE WORK · <category>`、`YEAR / TYPE / ROLES`、`BACK TO SKELETON`、关闭按钮 `aria-label="Close"`；作品媒体 aria 与 caption 也改英文；pending 占位 → `《Project notes coming soon》` + 英文段落。
+- Flutter 由 two-player 改为最终单人版本：作品名下方小标题已删除；lead / Concept / 引用 / 步骤 / Outcome 所有 two-player、two people、two bodies、together 等表述改为单人（you / one player / two wings one rhythm）；概念小标题 `One day to live. Two wings, one rhythm.`；Outcome 小标题 `Twelve weeks, three students, one pair of wings.`；标题简化为 `《Flutter》`。
+- 统计表更新为：`12 WEEKS · SPRING 2026` / `4 CHAPTERS` / `1 PLAYER` / `3 STUDENTS`。

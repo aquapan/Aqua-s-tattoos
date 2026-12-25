@@ -150,6 +150,16 @@ npm run check      # 纯 Node 自检（不依赖浏览器）
 - 原有 `.detail__left` / `.workPanel` 左右滑入在转场期间被 `.is-reveal-pending` 规则禁用，结束后无跳变；关闭详情 / Esc 中途取消动画并清理 canvas 与 classes；窗口 resize 时立即完成当前转场。
 - 窄屏 ≤900px 同样生效：canvas 覆盖整个滚动阶段高度，三个纵向堆叠模块依次出现三角面再化为纸色模块。
 
+### 纹身显示不稳定修复（墨稿内联）
+
+排查发现：三个纹身墨稿 PNG 原本作为独立静态资源请求（`new URL('./art/xxx.png', import.meta.url)`），在弱网 / GitHub Pages 部署切换 / 缓存不一致时可能慢、失败或 404；第一层级皮肤纹身、第二层级详情卡与皮肤叠加层都共用这张离屏缓存画布，所以请求没完成时就会「有时有、有时没有」。此前重试最多 2 次，全部失败后缓存会一直保持空白直到刷新。
+
+修复：
+
+- `src/content/tattooArt.js` 改用 Vite 的 `?inline`：三张墨稿（约 210KB）直接以 base64 data URL 内联进 JS bundle，页面脚本加载完成后图案就在本地，**不再发起独立 PNG 网络请求**；构建产物中已无单独 `butterfly-*.png / thorns-*.png / fish-*.png` 请求。
+- 仍保留 `onTattooArtReady` 异步回填与失败重试（最多 3 次），并增加「再次取用失败缓存时自动重试」的兜底。
+- `scripts/check.mjs` 继续校验 `src/content/art/*.png` 源文件齐全；`npm run check`、`npm run build` 通过（bundle 约 409KB / gzip 约 264KB）。
+
 ## 第一次归理整合与稳定性优化
 
 针对偶发的「皮肤三角面卡顿 / 纹身不显示 / 无背景、只有骷髅在左上角且动作留重影」做了代码排查与加固：
@@ -165,6 +175,31 @@ npm run check      # 纯 Node 自检（不依赖浏览器）
   - `resize` 合并到 `requestAnimationFrame` 且尺寸 / DPR 未变时直接跳过，避免拖拽窗口 / 手机地址栏变化反复重建花园背景导致卡顿。
 - **冗余清理**：删除不再使用的 `config.intro.hintDelay`、无对应样式的 `has-video` class 切换、`detailReveal.js` 中的无效表达式等；保留 `README / CODE-MAP` 的索引同步。
 - **排查结论**：在本地多种分辨率、模拟图片加载失败重试、快速划动皮肤、开关详情与转场下，没有复现确定的代码崩溃或空白画布；左上角缩画布 / 无背景 / 重影更符合外部 CSS/JS 资源加载失败或浏览器 GPU 合成偶发异常（部署切换、Pages 缓存、弱网）。以上清理与兜底用于降低这类环境问题的影响；若线上仍偶发，优先强刷 / 换无痕窗口确认是否资源缓存问题。
+
+## 第二层级完善：Flutter 右侧过程型作品介绍（先只改蜉蝣）
+
+按 `ref-tattoo/蜉蝣参考/蜉蝣_作品集.pdf` 与 `第二层级排版参考/排版参考网站.txt` 的 case-study 叙事方式，重写了 Flutter 的右侧作品介绍（Ocean's breath / pending 仍保持原段落渲染，等确认后再推广）：
+
+- **数据结构**：`works.js` 的 `WORKS.flutter.caseStudy`（`subtitle / lead / hero / sections[]`；每节可含 `deck / paragraphs / media / mediaAfter / steps / quote / bullets / stats / tags`），原有 `paragraphs` 保留作为其它作品的普通段落渲染路径。
+- **渲染**：`main.js` 新增 `renderCaseStudy()`，只用 DOM API（textContent / createElement）构建：导语、主图、5 个带编号与 eyebrow 的章节、章节标题与摘要、图文配图与图注、步骤列表、引用块、要点列表、数字统计与工具标签；Ocean's breath / pending 仍走原 `paragraphs` 逻辑（`is-case-study` 关闭）。
+- **内容层级（Flutter）**：
+  1. **01 Concept** — 一天的蜉蝣 / 共振核心；Flap → Listen → Resonate；引用 “Not only about reaching the end…”
+  2. **02 Hardware iteration** — “Resonant Wings” 桌面拉绳装置（棉绳、3D 打印滑轮、线性滑尺、弹簧、Arduino Micro）→ 摄像头 / Joy-Con 试验 → 前臂绑带 Joy-Con 陀螺仪；三阶段步骤表 + 两张过程图；
+  3. **03 Character & world** — 蝶翅 + 水母身体、触须 / 挥翅动画 / 抬臂角度反馈；Blender 曲线风与鸟、录音与合成音效；角色探索图 + 要点；
+  4. **04 Levels & playtesting** — 四章结构（转向与距离 / 蓄力与组合 / 风 / 综合）、纸面白模、测试反馈与对应修改（滑动条、自回正手势、方向设置、蓄力冲刺、碰撞与前景可读性）；纸模图 + 玩家引用 + 要点；
+  5. **05 Outcome** — 12 周 / 4 章 / 2 人 / 3 位学生；Unity / Arduino / Joy-Con / Blender / Procreate 标签。
+- **新增过程图片**（由 PDF 中提取 / 裁切并压缩到 `public/media/flutter/`）：
+  - `process-hardware.jpg`（1200×655，早期装置提案拼图）
+  - `process-joycon.jpg`（1200×675，Joy-Con 手绑带实拍）
+  - `process-character.jpg`（1200×580，角色探索稿）
+  - `process-prototype.jpg`（800×800，第一次纸面白模）
+  - 另复用 `postcard.jpg` 作为顶部主图；图片带 `width/height` 预留比例，懒加载不跳动。
+- **样式**：`style.css` 新增 `.workPanel__subtitle` 与 `.case*` 系列（导语、章节编号 / eyebrow / 标题 / deck、图注、引用、步骤、要点、2×2 统计、标签），沿用浅灰纸底 + Space Grotesk；窄屏 ≤900px 同样适配。
+- **自检**：`check.mjs` 新增 caseStudy 配图资源检查（5 张图全部存在）。
+- **第二层级完善第 2 条（英文化与细节修正）**：
+  - 右侧作品介绍全部可见标签改英文：`ABOUT THE WORK · <CATEGORY>`、`YEAR / TYPE / ROLES`、`BACK TO SKELETON`、关闭按钮 `Close`；Ocean / 荆棘占位文案也改为英文（`《Project notes coming soon》`）；
+  - Flutter 最终作品为 **1 名玩家单人游玩**：作品名下小标题已直接删除（不再显示 `A single-player resonance…`），概念、步骤、引用与结尾中所有 two-player / two people / two bodies 表述改写为单人（two wings, one rhythm / one player / you）；统计表改为 `12 WEEKS` / `4 CHAPTERS` / `1 PLAYER` / `3 STUDENTS`；小标题同步更新为 `One day to live. Two wings, one rhythm.` 与 `Twelve weeks, three students, one pair of wings.`；标题简化为 `《Flutter》`；
+  - 媒体回忆相册的 aria 文案与 caption 也同步为英文。
 
 ## 这一版改了什么（ToBeRevised 第 1 条：从可爱风 → 写实）
 

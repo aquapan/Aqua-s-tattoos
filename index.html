@@ -36,7 +36,7 @@
     <section id="about" class="about" hidden aria-labelledby="aboutTitle">
       <div class="about__backdrop" data-about-close></div>
       <div class="about__panel" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
-        <button class="about__close" type="button" data-about-close aria-label="关闭">×</button>
+        <button class="about__close" type="button" data-about-close aria-label="Close">×</button>
         <p class="about__eyebrow">About Me</p>
         <h1 class="about__title" id="aboutTitle">Aqua</h1>
         <p class="about__text">About Me 内容整理中，稍后补充。</p>
@@ -72,8 +72,8 @@
             </div>
           </aside>
 
-          <aside class="mediaCard is-empty" id="detailMediaCard" aria-label="作品照片与视频">
-            <div class="mediaCard__viewport" id="detailMediaViewport" tabindex="0" aria-label="作品照片与视频，鼠标滚轮翻页">
+          <aside class="mediaCard is-empty" id="detailMediaCard" aria-label="Work photos and videos">
+            <div class="mediaCard__viewport" id="detailMediaViewport" tabindex="0" aria-label="Work photos and videos — scroll to browse">
               <div class="mediaCard__slides" id="detailMediaSlides"></div>
               <div class="mediaCard__empty" id="detailMediaEmpty" aria-hidden="true">
                 <svg width="34" height="28" viewBox="0 0 34 28" fill="none">
@@ -82,40 +82,40 @@
                   <path d="M3 23l8.5-8 6 5.2L23 15l8 8" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
                 </svg>
               </div>
-              <div class="mediaCard__dots" id="detailMediaDots" role="tablist" aria-label="作品影像翻页"></div>
+              <div class="mediaCard__dots" id="detailMediaDots" role="tablist" aria-label="Work media pages"></div>
             </div>
           </aside>
         </div>
 
         <!-- 右侧：对应作品介绍（占满右栏，可滚动） -->
         <section class="workPanel" aria-labelledby="detailWorkTitle">
-          <button class="workPanel__close" type="button" data-close aria-label="关闭">
+          <button class="workPanel__close" type="button" data-close aria-label="Close">
             <span aria-hidden="true">×</span>
           </button>
           <div class="workPanel__inner" id="detailWorkScroll">
             <div class="workPanel__eyebrow">
-              <span>作品介绍 · RELATED WORK</span>
+              <span>ABOUT THE WORK</span>
               <span class="workPanel__dot">·</span>
               <span id="detailWorkCategory"></span>
             </div>
             <h2 class="workPanel__title" id="detailWorkTitle"></h2>
             <dl class="workPanel__meta">
               <div>
-                <dt>年份</dt>
+                <dt>YEAR</dt>
                 <dd id="detailWorkYear"></dd>
               </div>
               <div>
-                <dt>类型</dt>
+                <dt>TYPE</dt>
                 <dd id="detailWorkType"></dd>
               </div>
               <div>
-                <dt>落实</dt>
+                <dt>ROLES</dt>
                 <dd id="detailWorkRoles"></dd>
               </div>
             </dl>
             <div class="workPanel__desc" id="detailWorkDesc"></div>
             <button class="workPanel__back" type="button" data-close>
-              <span aria-hidden="true">←</span> 返回骨架
+              <span aria-hidden="true">←</span> BACK TO SKELETON
             </button>
           </div>
         </section>

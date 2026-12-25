@@ -775,6 +775,244 @@ body.is-detail #siteNav {
   transform: translateX(-2px);
 }
 
+/* ---------- 第二层级完善：Flutter 作品介绍 case study（文字 + 过程配图） ---------- */
+.detail.is-case-study .workPanel__meta {
+  margin-bottom: 26px;
+}
+
+.caseLead {
+  margin: 0 0 20px;
+  font-size: clamp(15px, 1.16vw, 18px);
+  line-height: 1.66;
+  letter-spacing: 0.006em;
+  color: rgba(18, 18, 18, 0.84);
+}
+
+.caseMedia {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 20px 0 6px;
+}
+
+.caseFigure {
+  margin: 0;
+}
+
+.caseFigure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #111113;
+  border: 1px solid rgba(18, 18, 18, 0.12);
+}
+
+.caseFigure figcaption {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(18, 18, 18, 0.28);
+  font-size: 10px;
+  line-height: 1.58;
+  letter-spacing: 0.018em;
+  color: rgba(18, 18, 18, 0.56);
+}
+
+.caseHero {
+  margin: 0 0 30px;
+}
+
+.caseSection {
+  margin-top: 32px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(18, 18, 18, 0.22);
+}
+
+.caseSection__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.caseSection__no {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(18, 18, 18, 0.46);
+}
+
+.caseSection__eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(18, 18, 18, 0.52);
+}
+
+.caseSection__title {
+  margin: 0 0 10px;
+  font-size: clamp(22px, 1.82vw, 28px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.004em;
+  color: #0c0a10;
+  text-wrap: balance;
+}
+
+.caseDeck {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.66;
+  letter-spacing: 0.01em;
+  color: rgba(18, 18, 18, 0.62);
+}
+
+.caseP {
+  margin: 0 0 13px;
+  font-size: 12.5px;
+  line-height: 1.78;
+  letter-spacing: 0.008em;
+  color: rgba(18, 18, 18, 0.8);
+}
+
+.caseQuote {
+  margin: 20px 0 22px;
+  padding: 2px 0 2px 16px;
+  border-left: 2px solid rgba(18, 18, 18, 0.36);
+  font-size: clamp(15px, 1.18vw, 17.5px);
+  line-height: 1.52;
+  letter-spacing: 0.006em;
+  color: #0f0d12;
+}
+
+.caseSteps {
+  list-style: none;
+  margin: 20px 0 10px;
+  padding: 0;
+  border-top: 1px solid rgba(18, 18, 18, 0.18);
+}
+
+.caseStep {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  column-gap: 10px;
+  padding: 11px 0 12px;
+  border-bottom: 1px solid rgba(18, 18, 18, 0.18);
+}
+
+.caseStep__no {
+  padding-top: 2px;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: rgba(18, 18, 18, 0.44);
+  font-variant-numeric: tabular-nums;
+}
+
+.caseStep__title {
+  display: block;
+  margin: 0 0 3px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.045em;
+  color: #111;
+}
+
+.caseStep__text {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: rgba(18, 18, 18, 0.68);
+}
+
+.caseSteps + .caseMedia {
+  margin-top: 16px;
+}
+
+.caseList {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.caseList li {
+  position: relative;
+  padding-left: 15px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: rgba(18, 18, 18, 0.78);
+}
+
+.caseList li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.66em;
+  width: 5px;
+  height: 5px;
+  background: rgba(18, 18, 18, 0.42);
+}
+
+.caseStats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  margin: 22px 0 20px;
+  border-top: 1px solid rgba(18, 18, 18, 0.22);
+}
+
+.caseStat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 12px 12px 0;
+  border-bottom: 1px solid rgba(18, 18, 18, 0.22);
+}
+
+.caseStat__value {
+  font-size: clamp(24px, 2.2vw, 32px);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #0c0a10;
+}
+
+.caseStat__label {
+  font-size: 9px;
+  line-height: 1.5;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(18, 18, 18, 0.52);
+}
+
+.caseTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0 0;
+}
+
+.caseTag {
+  padding: 5px 9px;
+  border: 1px solid rgba(18, 18, 18, 0.24);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(18, 18, 18, 0.64);
+}
+
+@media (max-width: 900px) {
+  .caseLead {
+    font-size: 16px;
+  }
+  .caseSection__title {
+    font-size: 25px;
+  }
+  .caseP {
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 1180px) {
   .detail__left {
     width: 32vw;

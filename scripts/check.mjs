@@ -353,6 +353,32 @@ for (const [yaw, pitch, tol] of poses) {
   if (!mediaBad) {
     ok(`作品影像：${Object.keys(WORKS).length} 件作品，共 ${mediaCount} 项（图片 ${kinds.image} / 视频 ${kinds.video}），资源文件均存在`);
   }
+
+  // 第二层级完善：作品介绍 caseStudy 的配图 / 主图资源检查
+  let caseCount = 0;
+  let caseBad = 0;
+  for (const work of Object.values(WORKS)) {
+    const cs = work.caseStudy;
+    if (!cs) continue;
+    const items = [];
+    if (cs.hero) items.push(cs.hero);
+    for (const sec of cs.sections || []) {
+      for (const m of sec.media || []) items.push(m);
+      for (const m of sec.mediaAfter || []) items.push(m);
+    }
+    for (const m of items) {
+      caseCount++;
+      const rel = m && m.src;
+      const fp = typeof rel === 'string' ? path.join(root, 'public', rel.replace(/^\//, '')) : '';
+      if (!fp || !fs.existsSync(fp) || fs.statSync(fp).size < 1000) {
+        caseBad++;
+        fail(`作品介绍配图缺失：${work.id} ${rel}`);
+      }
+    }
+  }
+  if (!caseBad) {
+    ok(`作品介绍 caseStudy 配图：${caseCount} 张，资源文件均存在`);
+  }
 }
 
 if (failed) process.exit(1);
